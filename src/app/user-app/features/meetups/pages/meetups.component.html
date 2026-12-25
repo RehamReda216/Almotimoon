@@ -1,16 +1,51 @@
-<div class="lg:px-20 md:px-8 px-4">
+<div class="lg:px-20 md:px-8 px-4 font-tajawal">
   <app-meetups-hero
     [title]="'اجتمعنا على الخير... وامتدت أيدينا بالطعام'"
-    [p]="
-      'شارك في تجمعات الإطعام الميدانية، وساعدنا في تحضير وتوزيع وجبات تحفظ الكرامة، معًا نبني روابط قوية'
-    "
+    [p]="'شارك في تجمعات الإطعام الميدانية، وساعدنا في تحضير وتوزيع وجبات تحفظ الكرامة، معًا نبني روابط قوية'"
     [btn]="'انضم للتجمع القادم'"
+    [anchor]="'meetups-list'"
   ></app-meetups-hero>
-  <app-blogs></app-blogs>
-  <app-last-meetups></app-last-meetups>
+
+  <section id="meetups-list" class="scroll-mt-52 my-10">
+    <div class="flex justify-center mb-8">
+      <div class="inline-flex rounded-2xl bg-secondary-100 p-1" role="tablist">
+        <button type="button" role="tab" [attr.aria-selected]="tab() === 'upcoming'" (click)="setTab('upcoming')"
+          class="px-8 py-2 rounded-xl font-bold transition"
+          [class.bg-primary-800]="tab() === 'upcoming'" [class.text-white]="tab() === 'upcoming'" [class.text-primary-700]="tab() !== 'upcoming'">
+          القادمة
+        </button>
+        <button type="button" role="tab" [attr.aria-selected]="tab() === 'past'" (click)="setTab('past')"
+          class="px-8 py-2 rounded-xl font-bold transition"
+          [class.bg-primary-800]="tab() === 'past'" [class.text-white]="tab() === 'past'" [class.text-primary-700]="tab() !== 'past'">
+          السابقة
+        </button>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <app-loader />
+    } @else {
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        @for (m of meetups(); track m._id) {
+          <app-meetup-card [meetup]="m" />
+        } @empty {
+          <div class="md:col-span-2 xl:col-span-3">
+            <app-empty-state icon="fa-calendar" [text]="tab() === 'upcoming' ? 'لا توجد تجمعات قادمة حالياً' : 'لا توجد تجمعات سابقة'" />
+          </div>
+        }
+      </div>
+      <app-pagination [pagination]="pagination()" (pageChange)="changePage($event)" />
+    }
+  </section>
+
+  @if (tab() === 'upcoming') {
+    <app-last-meetups></app-last-meetups>
+  }
+
   <app-meetups-hero
     [title]="'تريد تنظيم تجمع؟'"
-    [p]="'هل لديك فكرة لتجمع مجتمعي ؟ يسعدنا سماع فكرتك ومساعدتك في تحقيقها'"
-    [btn]="'ابدأ بتنظيم تجمع'"
+    [p]="organizeText()"
+    [btn]="session.hasRole('campaignOwner', 'admin') ? 'ابدأ بتنظيم تجمع' : (session.isLoggedIn() ? '' : 'انضم إلينا')"
+    [link]="organizeLink()"
   ></app-meetups-hero>
 </div>

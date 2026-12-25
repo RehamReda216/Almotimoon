@@ -1,0 +1,73 @@
+<section class="mx-4 md:mx-auto md:max-w-5xl py-4 font-tajawal" dir="rtl">
+  <a routerLink="/profile" [queryParams]="{ tab: 'organizer' }" class="inline-flex items-center gap-2 text-primary-700 mb-4 hover:underline">
+    <i class="fas fa-arrow-right"></i> العودة إلى تجمعاتي
+  </a>
+
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+    <div>
+      <h1 class="text-3xl font-bold text-primary-800">المتطوعون المسجلون</h1>
+      @if (meetup(); as m) {
+        <p class="text-primary-600 mt-1">
+          {{ m.title_ar | ar: m.title_en }} — {{ m.date | arDate }}
+          · {{ (m.number_of_attendees ?? 0) | arNumber }}@if (m.number_of_needed_attendees) { / {{ m.number_of_needed_attendees | arNumber }} } متطوع
+        </p>
+      }
+    </div>
+    <button type="button" (click)="exportCsv()" [disabled]="exporting() || !attendees().length"
+      class="px-5 py-3 rounded-xl border border-primary-800 text-primary-800 font-bold hover:bg-primary-50 disabled:opacity-50">
+      <i class="fas fa-file-csv ms-1"></i> {{ exporting() ? 'جاري التصدير...' : 'تصدير CSV' }}
+    </button>
+  </div>
+
+  <div class="bg-secondary-50 rounded-3xl shadow-custom p-4 md:p-6">
+    @if (loading()) {
+      <app-loader />
+    } @else if (!attendees().length) {
+      <app-empty-state icon="fa-users" text="لم يسجل أي متطوع بعد" />
+    } @else {
+      <p class="text-sm text-primary-600 mb-4">
+        <i class="fas fa-circle-info ms-1"></i> بعد انتهاء التجمع، امنح علامة ثقة للمتطوعين الجدد الذين حضروا وشاركوا. بعد {{ trustMarksToVerify | arNumber }} علامات يصبح المتطوع موثّقاً.
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-right">
+          <thead>
+            <tr class="text-primary-700 text-sm border-b border-secondary-200">
+              <th class="py-3 px-2 font-bold">المتطوع</th>
+              <th class="py-3 px-2 font-bold">التواصل</th>
+              <th class="py-3 px-2 font-bold">الصفة</th>
+              <th class="py-3 px-2"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of attendees(); track a._id) {
+              <tr class="border-b border-secondary-100 last:border-0">
+                <td class="py-3 px-2">
+                  <div class="flex items-center gap-3">
+                    <img [src]="a.profilePicture | media: 'assets/img/icons/Heart logo.png'" alt="" class="size-10 rounded-full object-cover bg-white" />
+                    <span class="font-bold text-primary-900">{{ a.name }}</span>
+                  </div>
+                </td>
+                <td class="py-3 px-2 text-sm">
+                  <a [href]="'mailto:' + a.email" class="block text-primary-700 hover:underline" dir="ltr">{{ a.email }}</a>
+                  @if (a.phone_number) {
+                    <a [href]="'tel:' + a.phone_number" class="block text-primary-700 hover:underline" dir="ltr">{{ a.phone_number }}</a>
+                  }
+                </td>
+                <td class="py-3 px-2"><app-badge [text]="roleLabels[a.role]" /></td>
+                <td class="py-3 px-2 text-left">
+                  @if (a.role === 'normal') {
+                    <button type="button" (click)="grantTrustMark(a)" [disabled]="markingId() === a._id"
+                      class="px-4 py-2 rounded-[10px] bg-primary-800 text-white text-sm font-bold whitespace-nowrap disabled:opacity-50">
+                      <i class="fas fa-award ms-1"></i> منح علامة ثقة
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination [pagination]="pagination()" (pageChange)="load($event)" />
+    }
+  </div>
+</section>

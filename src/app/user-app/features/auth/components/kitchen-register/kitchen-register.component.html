@@ -1,0 +1,99 @@
+<app-auth-shell
+  heading="سجّل مطعمك أو مطبخك المنزلي"
+  subheading="انضم لشبكة المطعمون واستقبل طلبات المتطوعين لإطعام المحتاجين."
+  illustration="assets/meals-page/home_meal.png"
+>
+  <div class="rounded-2xl bg-primary-50 border border-primary-200 p-4 mb-6 text-sm leading-7">
+    <p class="font-bold mb-1"><i class="fas fa-circle-info ms-1"></i> كيف يعمل؟</p>
+    <ul class="list-disc pe-5">
+      <li>بعد التسجيل تراجع الإدارة بياناتك ثم تفعّل المطبخ.</li>
+      <li>أضف وجباتك وأسعارها (أو مجانية) من لوحة التحكم.</li>
+      <li>المتطوع يطلب الوجبة ويستلمها منك ويدفع لك مباشرة عند الاستلام — المنصة لا تتعامل بالأموال.</li>
+    </ul>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-4">
+    <fieldset class="space-y-4">
+      <legend class="font-bold text-primary-800 mb-2">بيانات المطبخ</legend>
+      <div>
+        <label for="name_ar" class="block mb-1 text-sm font-medium">اسم المطبخ / المطعم *</label>
+        <input id="name_ar" formControlName="name_ar" [class]="inputClass" placeholder="مثال: مطبخ أم ياسين" />
+        @if (invalid('name_ar')) { <p class="mt-1 text-xs text-red-600">الاسم مطلوب</p> }
+      </div>
+      <div>
+        <label for="name_en" class="block mb-1 text-sm font-medium">الاسم بالإنجليزية (اختياري)</label>
+        <input id="name_en" formControlName="name_en" [class]="inputClass" dir="ltr" />
+      </div>
+      <div>
+        <label for="description_ar" class="block mb-1 text-sm font-medium">نبذة عن المطبخ ونوع الطعام</label>
+        <textarea id="description_ar" rows="3" formControlName="description_ar" [class]="inputClass"></textarea>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="manager_name" class="block mb-1 text-sm font-medium">اسم المسؤول</label>
+          <input id="manager_name" formControlName="manager_name" [class]="inputClass" />
+        </div>
+        <div>
+          <label for="phone_number" class="block mb-1 text-sm font-medium">رقم التواصل *</label>
+          <input id="phone_number" type="tel" formControlName="phone_number" [class]="inputClass" dir="ltr" placeholder="01012345678" />
+          @if (invalid('phone_number')) { <p class="mt-1 text-xs text-red-600">رقم هاتف غير صحيح</p> }
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="space-y-4">
+      <legend class="font-bold text-primary-800 mb-2">العنوان</legend>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="city" class="block mb-1 text-sm font-medium">المدينة / المحافظة *</label>
+          <input id="city" formControlName="city" [class]="inputClass" />
+          @if (invalid('city')) { <p class="mt-1 text-xs text-red-600">المدينة مطلوبة</p> }
+        </div>
+        <div>
+          <label for="country" class="block mb-1 text-sm font-medium">الدولة</label>
+          <input id="country" formControlName="country" [class]="inputClass" />
+        </div>
+      </div>
+      <div>
+        <label for="address" class="block mb-1 text-sm font-medium">العنوان التفصيلي (مكان الاستلام) *</label>
+        <input id="address" formControlName="address" [class]="inputClass" />
+        @if (invalid('address')) { <p class="mt-1 text-xs text-red-600">العنوان مطلوب</p> }
+      </div>
+    </fieldset>
+
+    <fieldset class="space-y-4">
+      <legend class="font-bold text-primary-800 mb-2">بيانات الدخول</legend>
+      <div>
+        <label for="email" class="block mb-1 text-sm font-medium">البريد الإلكتروني *</label>
+        <input id="email" type="email" formControlName="email" [class]="inputClass" dir="ltr" autocomplete="email" />
+        @if (invalid('email')) { <p class="mt-1 text-xs text-red-600">أدخل بريداً إلكترونياً صحيحاً</p> }
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="password" class="block mb-1 text-sm font-medium">كلمة المرور *</label>
+          <input id="password" type="password" formControlName="password" [class]="inputClass" autocomplete="new-password" />
+          @if (invalid('password')) { <p class="mt-1 text-xs text-red-600">8 أحرف على الأقل، حرف كبير وصغير ورقم</p> }
+        </div>
+        <div>
+          <label for="confirm" class="block mb-1 text-sm font-medium">تأكيد كلمة المرور *</label>
+          <input id="confirm" type="password" formControlName="confirm" [class]="inputClass" autocomplete="new-password" />
+          @if (form.controls.confirm.touched && form.hasError('mismatch')) { <p class="mt-1 text-xs text-red-600">غير متطابقة</p> }
+        </div>
+      </div>
+    </fieldset>
+
+    <label class="flex items-start gap-2 text-sm cursor-pointer">
+      <input type="checkbox" formControlName="agree" class="mt-1 rounded border-gray-300 text-primary-700 focus:ring-0" />
+      <span>أتعهد بتقديم الطعام بجودة لائقة كما أقدمه لأهلي، وبالالتزام بالأسعار المعلنة للمتطوعين.</span>
+    </label>
+    @if (invalid('agree')) { <p class="text-xs text-red-600">يجب الموافقة للمتابعة</p> }
+
+    <button type="submit" [disabled]="loading()" class="w-full rounded-[10px] bg-primary-800 py-2.5 text-white disabled:opacity-60">
+      {{ loading() ? 'جاري التسجيل...' : 'إرسال طلب التسجيل' }}
+    </button>
+  </form>
+
+  <p class="mt-6 text-center text-sm">
+    لديك حساب مطبخ؟ <a routerLink="/auth/kitchen/login" class="font-bold hover:underline">تسجيل الدخول</a>
+  </p>
+</app-auth-shell>

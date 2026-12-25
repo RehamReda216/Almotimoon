@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci",
+  "buildCommand": "node scripts/set-env.mjs && npx ng build --configuration production",
+  "outputDirectory": "dist/almotimoon/browser",
+  "rewrites": [
+    { "source": "/((?!assets/|.*\\.[a-z0-9]+$).*)", "destination": "/index.html" }
+  ]
+}

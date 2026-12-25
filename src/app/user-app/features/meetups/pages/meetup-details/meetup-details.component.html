@@ -1,0 +1,119 @@
+<div class="mx-s md:mx-md lg:mx-l my-8 font-tajawal text-primary-800">
+  @if (loading()) {
+    <app-loader />
+  } @else if (notFound() || !meetup()) {
+    <app-empty-state icon="fa-calendar-xmark" text="التجمع غير موجود">
+      <a routerLink="/meetups" class="px-6 py-2 rounded-xl bg-primary-800 text-white">كل التجمعات</a>
+    </app-empty-state>
+  } @else {
+    @let m = meetup()!;
+    <nav class="text-sm text-primary-500 mb-6">
+      <a routerLink="/meetups" class="hover:underline">التجمعات</a> <i class="fas fa-chevron-left mx-2 text-xs"></i>
+      <span>{{ m.title_ar | ar: m.title_en }}</span>
+    </nav>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div class="lg:col-span-2 space-y-6">
+        <div class="rounded-3xl overflow-hidden bg-primary-50 shadow-custom">
+          @if (activeImage(); as img) {
+            @if (img.type === 'video') {
+              <video [src]="img | media" controls class="w-full max-h-[480px] bg-black"></video>
+            } @else {
+              <img [src]="img | media" alt="" class="w-full h-[300px] md:h-[460px] object-cover" />
+            }
+          } @else {
+            <img src="assets/img/m1.jpg" alt="" class="w-full h-[300px] md:h-[460px] object-cover" />
+          }
+        </div>
+        @if (images().length > 1) {
+          <div class="flex gap-3 overflow-x-auto pb-2">
+            @for (img of images(); track $index) {
+              <button type="button" (click)="activeImage.set(img)" class="flex-none w-24 h-20 rounded-xl overflow-hidden border-2"
+                [class.border-primary-700]="activeImage() === img" [class.border-transparent]="activeImage() !== img">
+                @if (img.type === 'video') {
+                  <span class="w-full h-full flex items-center justify-center bg-primary-800 text-white"><i class="fas fa-play"></i></span>
+                } @else {
+                  <img [src]="img | media" alt="" class="w-full h-full object-cover" />
+                }
+              </button>
+            }
+          </div>
+        }
+
+        <article class="bg-secondary-50 rounded-3xl shadow-custom p-6 space-y-4">
+          <h1 class="text-3xl md:text-4xl font-bold">{{ m.title_ar | ar: m.title_en }}</h1>
+          @if (ownerName()) {
+            <p class="text-primary-600"><i class="fas fa-user-tie ms-1"></i> ينظمه: <b>{{ ownerName() }}</b></p>
+          }
+          @if (m.description_ar || m.description_en) {
+            <p class="leading-8 whitespace-pre-line text-primary-700">{{ m.description_ar | ar: m.description_en }}</p>
+          }
+        </article>
+      </div>
+
+      <aside class="space-y-6 lg:sticky lg:top-56 self-start">
+        <div class="bg-white rounded-3xl shadow-custom p-6 space-y-4">
+          <ul class="space-y-3">
+            <li class="flex gap-3"><i class="fas fa-calendar w-5 mt-1 text-main-dark"></i>
+              <div><p class="font-bold">{{ m.date | arDate }}</p><p class="text-sm text-primary-500">{{ m.date | arDate: 'hijri' }}</p></div>
+            </li>
+            <li class="flex gap-3"><i class="fas fa-clock w-5 mt-1 text-main-dark"></i><p>{{ m.date | arDate: 'time' }}</p></li>
+            @if (location()) {
+              <li class="flex gap-3"><i class="fas fa-location-dot w-5 mt-1 text-main-dark"></i>
+                <div>
+                  <p>{{ location() }}</p>
+                  @if (mapUrl()) {
+                    <a [href]="mapUrl()" target="_blank" rel="noopener" class="text-sm text-primary-600 hover:underline">عرض على الخريطة <i class="fas fa-up-right-from-square text-xs"></i></a>
+                  }
+                </div>
+              </li>
+            }
+            @if (m.number_of_needed_funds) {
+              <li class="flex gap-3"><i class="fas fa-hand-holding-heart w-5 mt-1 text-main-dark"></i><p>التمويل المطلوب: {{ m.number_of_needed_funds | arNumber }} ج.م</p></li>
+            }
+          </ul>
+
+          <div>
+            <div class="flex justify-between text-sm mb-1">
+              <span><i class="fa-solid fa-people-group ms-1"></i> المتطوعون المسجلون</span>
+              <span>{{ (m.number_of_attendees ?? 0) | arNumber }}@if (m.number_of_needed_attendees) { / {{ m.number_of_needed_attendees | arNumber }} }</span>
+            </div>
+            @if (m.number_of_needed_attendees) {
+              <div class="w-full h-2.5 rounded-full bg-primary-100 overflow-hidden">
+                <div class="h-full bg-primary-600 rounded-full" [style.width.%]="progress()"></div>
+              </div>
+            }
+          </div>
+
+          @if (session.isKitchen()) {
+            <p class="text-primary-700 bg-secondary-100 rounded-xl p-4">التسجيل في التجمعات متاح بحساب متطوع فقط.</p>
+          } @else if (isRegistered()) {
+            <p class="text-primary-800 bg-primary-100 rounded-xl p-3 text-center font-bold"><i class="fas fa-circle-check ms-1"></i> أنت مسجل في هذا التجمع</p>
+            @if (!isPast()) {
+              <button type="button" (click)="unregister()" [disabled]="busy()"
+                class="w-full py-3 rounded-xl border border-primary-800 text-primary-800 font-bold hover:bg-primary-50 disabled:opacity-60">
+                إلغاء التسجيل
+              </button>
+            }
+          } @else if (isPast()) {
+            <p class="text-center text-primary-500 bg-secondary-100 rounded-xl p-3">انتهى موعد هذا التجمع</p>
+          } @else if (isFull()) {
+            <p class="text-center text-primary-700 bg-secondary-100 rounded-xl p-3">اكتمل عدد المتطوعين، جزاكم الله خيراً</p>
+          } @else {
+            <button type="button" (click)="register()" [disabled]="busy()"
+              class="w-full py-3 rounded-xl bg-primary-800 text-white font-bold text-lg hover:bg-primary-700 transition disabled:opacity-60">
+              @if (busy()) { جاري التسجيل... } @else if (session.isLoggedIn()) { انضم كمتطوع } @else { سجّل الدخول للانضمام }
+            </button>
+          }
+
+          @if (isOwner()) {
+            <div class="flex gap-2 pt-2 border-t border-secondary-200">
+              <a [routerLink]="['/organizer/meetups', m._id, 'edit']" class="flex-1 text-center py-2 rounded-xl border border-primary-700 text-primary-700 text-sm">تعديل</a>
+              <a [routerLink]="['/organizer/meetups', m._id, 'attendees']" class="flex-1 text-center py-2 rounded-xl border border-primary-700 text-primary-700 text-sm">المتطوعون</a>
+            </div>
+          }
+        </div>
+      </aside>
+    </div>
+  }
+</div>

@@ -12,7 +12,7 @@
           class="flex items-center space-x-3 rtl:space-x-reverse w-fit"
         >
           <img
-            src="../../../../assets/img/icons/Heart logo.png"
+            src="assets/img/icons/Heart logo.png"
             class="h-8"
             alt="Heart Logo"
           />
@@ -25,7 +25,7 @@
         <div class="w-[250px] md:w-[300px] lg:w-[350px]">
           <img
             class="w-full"
-            src="../../../../../assets/login/Layer_1.png"
+            src="assets/login/Layer_1.png"
             alt=""
           />
         </div>
@@ -88,10 +88,10 @@
                 for="password"
                 class="mb-3 text-[11px] text-right flex justify-between items-center font-medium"
                 ><span> كلمة المرور </span
-                ><span> نسيت كلمة المرور </span></label
+                ><a routerLink="/auth/forgot-password" class="hover:underline"> نسيت كلمة المرور؟ </a></label
               >
               <input
-                type="password"
+                [type]="showPassword() ? 'text' : 'password'"
                 formControlName="password"
                 id="password"
                 class="bg-transparent border border-[#D9D9D9] placeholder-primary-200 text-sm rounded-lg focus:ring-0 focus:border-primary-700 focus:outline-none focus:border block w-full p-2.5"
@@ -108,26 +108,6 @@
                     >
                       <span class="font-medium">تنبيه!</span> كلمة المرور
                       مطلوبة!
-                    </p>
-                  </div>
-                } @else if (loginForm.get("password")?.errors?.["minlength"]) {
-                  <div>
-                    <p
-                      id="standard_error_help"
-                      class="mt-2 text-xs text-red-600 dark:text-red-400"
-                    >
-                      <span class="font-medium">تنبيه!</span> يجب أن تكون كلمة
-                      المرور 8 أحرف على الأقل!
-                    </p>
-                  </div>
-                } @else if (loginForm.get("password")?.errors?.["pattern"]) {
-                  <div>
-                    <p
-                      id="standard_error_help"
-                      class="mt-2 text-xs text-red-600 dark:text-red-400"
-                    >
-                      <span class="font-medium">تنبيه!</span> يجب أن تحتوي على
-                      حرف كبير وصغير ورقم ورمز خاص!
                     </p>
                   </div>
                 }
@@ -148,42 +128,39 @@
               </div>
             </div> -->
 
+            <label class="flex items-center gap-2 text-[12px] mb-4 cursor-pointer w-fit">
+              <input type="checkbox" class="rounded border-gray-300 text-primary-700 focus:ring-0" [checked]="showPassword()" (change)="showPassword.set(!showPassword())" />
+              إظهار كلمة المرور
+            </label>
             <app-button
               [background]="'bg-primary-800'"
               [textColor]="'text-white'"
               [width]="'w-full'"
-              >تسجيل الدخول
+              [disabled]="isLoading()"
+              >{{ isLoading() ? 'جاري الدخول...' : 'تسجيل الدخول' }}
             </app-button>
-            <!-- ====== or  -->
-            <div class="w-fit mx-auto">
-              <span class="text-primary-700 font-medium flex justify-center"
-                >أو</span
-              >
-              <div
-                class="flex gap-1 items-center border border-[#D9D9D9] rounded-3xl py-3 px-8 mb-3"
-              >
-                <img src="../../../../../assets/login/Vector.png" alt="" />
-                <span class="font-medium text-[12px]"
-                  >تسجيل الدخول باستخدام Apple</span
-                >
-              </div>
-              <div
-                class="flex gap-1 items-center border border-[#D9D9D9] rounded-3xl py-3 px-8 mb-3"
-              >
-                <img
-                  src="../../../../../assets/login/icons8-google 1.png"
-                  alt=""
-                />
-                <span class="font-medium text-[12px]"
-                  >تسجيل الدخول باستخدام Google</span
-                >
-              </div>
-              <a
-                routerLink="/register"
-                class="hover:text-[var(--accent)] text-[var(--hover)] hover:underline transition block mx-auto w-fit"
-              >
-                <span>ليس لديك حساب؟ </span>التسجيل</a
-              >
+            <div class="w-fit mx-auto mt-4">
+              @if (providers().google || providers().facebook) {
+                <span class="text-primary-700 font-medium flex justify-center mb-3">أو</span>
+                @if (providers().google) {
+                  <button type="button" (click)="oauth('google')"
+                    class="flex gap-2 items-center border border-[#D9D9D9] rounded-3xl py-3 px-8 mb-3 w-full justify-center hover:bg-secondary-100">
+                    <img src="assets/login/icons8-google 1.png" alt="" />
+                    <span class="font-medium text-[12px]">تسجيل الدخول باستخدام Google</span>
+                  </button>
+                }
+                @if (providers().facebook) {
+                  <button type="button" (click)="oauth('facebook')"
+                    class="flex gap-2 items-center border border-[#D9D9D9] rounded-3xl py-3 px-8 mb-3 w-full justify-center hover:bg-secondary-100">
+                    <i class="fab fa-facebook text-[#1877F2] text-lg"></i>
+                    <span class="font-medium text-[12px]">تسجيل الدخول باستخدام Facebook</span>
+                  </button>
+                }
+              }
+              <a routerLink="/auth/register" class="hover:underline transition block mx-auto w-fit mt-2">
+                <span>ليس لديك حساب؟ </span><b>التسجيل</b></a>
+              <a routerLink="/auth/kitchen/login" class="hover:underline transition block mx-auto w-fit mt-3 text-[12px]">
+                <i class="fas fa-store ms-1"></i> دخول المطاعم والمطابخ</a>
             </div>
             <!-- @if (errorLoginMessage) {
               <span class="text-[12px] text-red-600">{{

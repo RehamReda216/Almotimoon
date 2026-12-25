@@ -1,0 +1,97 @@
+<section class="w-full px-4 md:px-12 lg:px-24 py-4 font-tajawal" dir="rtl">
+  <div class="max-w-5xl mx-auto mb-6">
+    <a routerLink="/profile" [queryParams]="{ tab: 'organizer' }" class="inline-flex items-center gap-2 text-primary-700 mb-4 hover:underline">
+      <i class="fas fa-arrow-right"></i> العودة
+    </a>
+    <h1 class="text-4xl font-bold text-primary-800">{{ isEdit ? 'تعديل التجمع' : 'تنظيم تجمع جديد' }}</h1>
+    <p class="text-xl font-bold text-primary-600 mt-2">خطط لتجمع جديد في المجتمع واترك أثراً يدوم</p>
+  </div>
+
+  @if (loading()) {
+    <app-loader />
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="max-w-5xl mx-auto bg-white p-6 md:p-8 rounded-[30px] shadow-sm">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="flex flex-col gap-2 md:col-span-2">
+          <label for="mf-title" class="text-neutral-600">عنوان التجمع <span class="text-red-600">*</span></label>
+          <input id="mf-title" formControlName="title_ar" placeholder="مثال: توزيع وجبات إفطار في حي السلام" class="p-3 bg-gray-100 rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
+          @if (form.controls.title_ar.touched && form.controls.title_ar.invalid) {
+            <p class="text-xs text-red-600">عنوان التجمع مطلوب</p>
+          }
+        </div>
+        <div class="flex flex-col gap-2 md:col-span-2">
+          <label for="mf-title-en" class="text-neutral-600">العنوان بالإنجليزية (اختياري)</label>
+          <input id="mf-title-en" dir="ltr" formControlName="title_en" class="p-3 bg-gray-100 rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
+        </div>
+        <div class="flex flex-col gap-2 md:col-span-2">
+          <label for="mf-desc" class="text-neutral-600">وصف التجمع</label>
+          <textarea id="mf-desc" rows="4" formControlName="description_ar" placeholder="ماذا سنفعل؟ ما المطلوب من المتطوعين؟" class="p-3 bg-gray-100 rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0"></textarea>
+        </div>
+        <div class="flex flex-col gap-2 md:col-span-2">
+          <label for="mf-desc-en" class="text-neutral-600">الوصف بالإنجليزية (اختياري)</label>
+          <textarea id="mf-desc-en" dir="ltr" rows="2" formControlName="description_en" class="p-3 bg-gray-100 rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0"></textarea>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="mf-date" class="text-neutral-600">التاريخ والوقت <span class="text-red-600">*</span></label>
+          <input id="mf-date" type="datetime-local" formControlName="date" class="p-3 bg-gray-100 rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
+          @if (form.controls.date.touched && form.controls.date.errors?.['required']) {
+            <p class="text-xs text-red-600">الموعد مطلوب</p>
+          } @else if (form.controls.date.touched && form.controls.date.errors?.['past']) {
+            <p class="text-xs text-red-600">يجب أن يكون الموعد في المستقبل</p>
+          } @else if (form.controls.date.value) {
+            <p class="text-xs text-primary-600">{{ form.controls.date.value | arDate }} — {{ form.controls.date.value | arDate: 'hijri' }}</p>
+          }
+        </div>
+        <div class="flex flex-col gap-2">
+          <label for="mf-needed" class="text-neutral-600">عدد المتطوعين المطلوب</label>
+          <input id="mf-needed" type="number" min="1" formControlName="number_of_needed_attendees" class="p-3 bg-gray-100 rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
+          @if (form.controls.number_of_needed_attendees.invalid) { <p class="text-xs text-red-600">أدخل رقماً أكبر من صفر</p> }
+        </div>
+
+        <div class="flex flex-col gap-2 md:col-span-2">
+          <label for="mf-location" class="text-neutral-600">المكان (العنوان التفصيلي)</label>
+          <input id="mf-location" formControlName="location_ar" placeholder="مثال: أمام مسجد النور - شارع الجمهورية" class="p-3 bg-gray-100 rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
+        </div>
+        <div class="flex flex-col gap-2">
+          <label for="mf-city" class="text-neutral-600">المدينة / المنطقة</label>
+          <input id="mf-city" formControlName="city_ar" class="p-3 bg-gray-100 rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
+        </div>
+        <div class="flex flex-col gap-2">
+          <label for="mf-country" class="text-neutral-600">الدولة</label>
+          <input id="mf-country" formControlName="country_ar" class="p-3 bg-gray-100 rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
+        </div>
+
+        <div class="flex flex-col gap-2 md:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-neutral-600">الإحداثيات على الخريطة (اختياري)</span>
+            <button type="button" (click)="useMyLocation()" [disabled]="locating()" class="px-4 py-2 rounded-xl border border-primary-700 text-primary-700 text-sm font-bold hover:bg-primary-50 disabled:opacity-50">
+              <i class="fas fa-location-crosshairs ms-1"></i> {{ locating() ? 'جاري التحديد...' : 'استخدم موقعي الحالي' }}
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <input type="number" step="any" dir="ltr" formControlName="latitude" placeholder="Latitude" aria-label="خط العرض" class="p-3 bg-gray-100 rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
+            <input type="number" step="any" dir="ltr" formControlName="longitude" placeholder="Longitude" aria-label="خط الطول" class="p-3 bg-gray-100 rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="mf-funds" class="text-neutral-600">التمويل المطلوب (ج.م، اختياري)</label>
+          <input id="mf-funds" type="number" min="0" formControlName="number_of_needed_funds" class="p-3 bg-gray-100 rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
+        </div>
+
+        <div class="flex flex-col gap-2 md:col-span-2">
+          <span class="text-neutral-600">صور التجمع</span>
+          <app-attachments-editor [existing]="existing()?.attachments" [max]="10" (changed)="media = $event" />
+        </div>
+      </div>
+
+      <div class="flex justify-center gap-4 mt-12">
+        <a routerLink="/profile" [queryParams]="{ tab: 'organizer' }" class="px-10 py-3 rounded-xl border border-primary-800 text-primary-800 font-bold">إلغاء</a>
+        <button type="submit" [disabled]="saving()" class="px-12 py-3 bg-primary-800 text-white rounded-xl font-bold disabled:opacity-50">
+          {{ saving() ? 'جاري الحفظ...' : (isEdit ? 'حفظ التعديلات' : 'ابدأ التجمع') }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

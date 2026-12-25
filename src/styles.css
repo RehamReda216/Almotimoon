@@ -2,7 +2,6 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@import "flowbite";
 /* CUSTOM STYLES COME AFTER ALL IMPORTS */
 @font-face {
   font-family: "Tajawal";

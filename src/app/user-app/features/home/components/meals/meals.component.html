@@ -1,32 +1,24 @@
 <section class="w-[90%] mx-auto px-4 py-8">
-  <!-- Upcoming meal Section -->
   <app-section text="الوجبات المتاحة"></app-section>
 
-  <!-- card -->
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 lg:gap-6 font-tajawal">
-      <app-meal-card
-          class="block"
-          title="شنطة غذائية"
-          image="assets/meals-page/salad.png"
-          address="القرى"
-          [persons]=100
-          preparationTime="3 ساعات">
-      </app-meal-card>
-      <app-meal-card
-          class="hidden md:block"
-          title="سندويتشات للعمال"
-          image="assets/meals-page/chicken_meal.png"
-          address="محطة مترو شبرا الخيمة"
-          [persons]=100
-          preparationTime="5 ايام">
-      </app-meal-card>
-      <app-meal-card
-          class="hidden md:block"
-          title="وجبة ساخنة يومية"
-          image="assets/meals-page/vegetables.png"
-          address="ميامي - الاسكندرية"
-          [persons]=50
-          preparationTime="3دقيقة">
-      </app-meal-card>
-  </div>
+  @if (loading()) {
+    <app-loader />
+  } @else {
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 font-tajawal">
+      @for (meal of meals(); track meal._id; let i = $index) {
+        <app-meal-card [meal]="meal" class="block" />
+      } @empty {
+        <div class="md:col-span-3">
+          <app-empty-state icon="fa-utensils" text="لا توجد وجبات متاحة حالياً، تابعنا قريباً" />
+        </div>
+      }
+    </div>
+    @if (meals().length) {
+      <div class="flex justify-center mt-8">
+        <a routerLink="/meals" class="px-8 py-3 rounded-xl border border-primary-700 text-primary-700 font-bold hover:bg-primary-50 transition">
+          عرض كل الوجبات <i class="fas fa-arrow-left ms-1"></i>
+        </a>
+      </div>
+    }
+  }
 </section>

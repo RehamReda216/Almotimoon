@@ -1,48 +1,47 @@
 import { Routes } from '@angular/router';
+import { roleGuard, userGuard } from '../../../libs/guards/auth.guards';
 import { HomeComponent } from '../home/pages/home.component';
-import { MeetupsPageComponent } from '../meetups/pages/meetups.component';
-import { MealsPageComponent } from '../meals/pages/meals.component';
-import { ProfileComponent } from '../profile/pages/profile.component';
 import { UserLayoutComponent } from './pages/user-layout/user-layout.component';
-import { BlogsComponent } from '../blogs/blogs/blogs.component';
+
+const T = (title: string) => `${title} | المطعمون`;
 
 export const routes: Routes = [
-  // Auth routes - should come first
-
   {
     path: '',
     component: UserLayoutComponent,
     children: [
-      {
-        path: '',
-        redirectTo: 'home',
-        pathMatch: 'full',
-      },
-      { path: 'home', component: HomeComponent },
-      {
-        path: 'meetups',
-        component: MeetupsPageComponent,
-        title: 'Meetups',
-      },
-      {
-        path: 'meals',
-        component: MealsPageComponent,
-        title: 'Meals',
-      },
-      {
-        path: 'blogs',
-        component: BlogsComponent,
-        title: 'Blogs',
-      },
-      {
-        path: 'profile',
-        component: ProfileComponent,
-        title: 'Profile',
-      },
-      {
-        path: '**',
-        redirectTo: '',
-      },
+      { path: '', redirectTo: 'home', pathMatch: 'full' },
+      { path: 'home', component: HomeComponent, title: 'المطعمون: شارك في إطعام الطعام للمحتاجين بكرامة' },
+
+      // ── Meals & kitchens ────────────────────────────────────────────────
+      { path: 'meals', title: T('الوجبات'), loadComponent: () => import('../meals/pages/meals.component').then(m => m.MealsPageComponent) },
+      { path: 'meals/:id', title: T('تفاصيل الوجبة'), loadComponent: () => import('../meals/pages/meal-details/meal-details.component').then(m => m.MealDetailsComponent) },
+      { path: 'kitchens', title: T('المطابخ'), loadComponent: () => import('../kitchens/pages/kitchens-list/kitchens-list.component').then(m => m.KitchensListComponent) },
+      { path: 'kitchens/:id', title: T('المطبخ'), loadComponent: () => import('../kitchens/pages/kitchen-details/kitchen-details.component').then(m => m.KitchenDetailsComponent) },
+
+      // ── Meetups ─────────────────────────────────────────────────────────
+      { path: 'meetups', title: T('التجمعات'), loadComponent: () => import('../meetups/pages/meetups.component').then(m => m.MeetupsPageComponent) },
+      { path: 'meetups/:id', title: T('تفاصيل التجمع'), loadComponent: () => import('../meetups/pages/meetup-details/meetup-details.component').then(m => m.MeetupDetailsComponent) },
+
+      // ── Blog ────────────────────────────────────────────────────────────
+      { path: 'blogs', title: T('المدونة'), loadComponent: () => import('../blogs/blogs/blogs.component').then(m => m.BlogsComponent) },
+      { path: 'blogs/:id', title: T('المدونة'), loadComponent: () => import('../blogs/blog-details/blog-details.component').then(m => m.BlogDetailsComponent) },
+
+      // ── Signed-in users ─────────────────────────────────────────────────
+      { path: 'profile', title: T('حسابي'), canActivate: [userGuard], loadComponent: () => import('../profile/pages/profile.component').then(m => m.ProfileComponent) },
+      { path: 'orders/:id', title: T('تفاصيل الطلب'), canActivate: [userGuard], loadComponent: () => import('../orders/order-details/order-details.component').then(m => m.OrderDetailsComponent) },
+
+      // campaign owners (and admins): host meetups
+      { path: 'organizer/meetups/new', title: T('تجمع جديد'), canActivate: [roleGuard('campaignOwner', 'admin')], loadComponent: () => import('../organizer/meetup-form/meetup-form.component').then(m => m.MeetupFormComponent) },
+      { path: 'organizer/meetups/:id/edit', title: T('تعديل التجمع'), canActivate: [roleGuard('campaignOwner', 'admin')], loadComponent: () => import('../organizer/meetup-form/meetup-form.component').then(m => m.MeetupFormComponent) },
+      { path: 'organizer/meetups/:id/attendees', title: T('المتطوعون المسجلون'), canActivate: [roleGuard('campaignOwner', 'admin')], loadComponent: () => import('../organizer/meetup-attendees/meetup-attendees.component').then(m => m.MeetupAttendeesComponent) },
+
+      // content creators (and admins): write blog posts
+      { path: 'studio/blogs/new', title: T('مقال جديد'), canActivate: [roleGuard('contentCreator', 'admin')], loadComponent: () => import('../studio/blog-form/blog-form.component').then(m => m.BlogFormComponent) },
+      { path: 'studio/blogs/:id/edit', title: T('تعديل المقال'), canActivate: [roleGuard('contentCreator', 'admin')], loadComponent: () => import('../studio/blog-form/blog-form.component').then(m => m.BlogFormComponent) },
+
+      { path: 'forbidden', title: T('غير مسموح'), loadComponent: () => import('../../../shared/components/forbiden/forbiden.component').then(m => m.ForbidenComponent) },
+      { path: '**', title: T('الصفحة غير موجودة'), loadComponent: () => import('../../../shared/components/notfound/notfound.component').then(m => m.NotfoundComponent) },
     ],
   },
 ];

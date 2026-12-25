@@ -1,14 +1,22 @@
 import { Component, Input } from '@angular/core';
-import { ButtonComponent } from "../../../../shared/components/button/button.component";
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-meetups-hero',
-  imports: [ButtonComponent],
+  standalone: true,
+  imports: [RouterLink],
   templateUrl: './meetups-hero.component.html',
-  styleUrl: './meetups-hero.component.css'
+  styleUrl: './meetups-hero.component.css',
 })
 export class MeetupsHeroComponent {
-@Input() title:string='';
-@Input() p:string='';
-@Input() btn:string='';
+  @Input() title = '';
+  @Input() p = '';
+  @Input() btn = '';
+  /** router link; when empty the button scrolls to `anchor` */
+  @Input() link: string | null = null;
+  @Input() anchor = '';
+
+  scroll(): void {
+    if (this.anchor) document.getElementById(this.anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }

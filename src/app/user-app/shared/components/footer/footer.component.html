@@ -1,34 +1,27 @@
 <footer class="bg-main-dark text-white pt-10 pb-6" dir="rtl">
-  <!-- Header -->
   <div class="flex flex-col items-center mb-6 py-12">
     <p class="text-2xl font-bold font-tajawal">خدمة بسيطة ..... أجر عظيم</p>
   </div>
-  <!-- Links -->
-  <div
-    class="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-right items-start"
-  >
-    <nav
-      aria-label="Footer Navigation"
-      class="col-span-2 flex flex-col md:flex-row justify-around gap-8 text-base font-thin"
-    >
+  <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-right items-start">
+    <nav aria-label="روابط الموقع" class="col-span-2 flex flex-col md:flex-row justify-around gap-8 text-base font-thin">
       <ul class="space-y-2 font-tajawal">
-        <li><a>الخدمات</a></li>
-        <li><a>من نحن</a></li>
-        <li><a>الشركاء</a></li>
-        <li><a>تواصل معنا</a></li>
+        <li><a routerLink="/meals" class="hover:text-primary-200">الوجبات</a></li>
+        <li><a routerLink="/meetups" class="hover:text-primary-200">التجمعات</a></li>
+        <li><a routerLink="/kitchens" class="hover:text-primary-200">المطابخ الشريكة</a></li>
+        <li><a routerLink="/blogs" class="hover:text-primary-200">المدونة</a></li>
       </ul>
       <ul class="space-y-2 font-tajawal">
-        <li><a>سياسة الخصوصية</a></li>
-        <li><a>شروط الاستخدام</a></li>
+        <li><a routerLink="/home" fragment="about" class="hover:text-primary-200">من نحن</a></li>
+        <li><a routerLink="/auth/register" class="hover:text-primary-200">انضم كمتطوع</a></li>
+        <li><a routerLink="/auth/kitchen/register" class="hover:text-primary-200">سجّل مطعمك أو مطبخك</a></li>
+        <li><a routerLink="/auth/kitchen/login" class="hover:text-primary-200">دخول المطابخ</a></li>
       </ul>
     </nav>
+    <div class="font-tajawal text-sm leading-7 text-white/80">
+      المطعمون منصة غير ربحية تربط المتطوعين بالمطاعم والمطابخ المنزلية لإيصال الطعام لمن يحتاجه بكرامة.
+      لا بيع ولا توصيل عبر المنصة — المتطوع يدفع للمطعم مباشرة عند الاستلام.
+    </div>
   </div>
-  <!-- border -->
   <div class="border-t border-white/30 mt-6 mb-4 mx-auto max-w-5xl"></div>
-  <!-- icons -->
-  <div class="flex justify-center items-center gap-6 text-2xl">
-    <a class="hover:text-gray-300"><i class="fab fa-facebook-f"></i></a>
-    <a class="hover:text-gray-300"><i class="fab fa-whatsapp"></i></a>
-    <a class="hover:text-gray-300"><i class="fab fa-twitter"></i></a>
-  </div>
+  <p class="text-center text-sm text-white/70 font-tajawal">© {{ year }} المطعمون</p>
 </footer>

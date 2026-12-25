@@ -11,7 +11,7 @@
       class="flex items-center space-x-3 rtl:space-x-reverse w-fit"
     >
       <img
-        src="../../../../assets/img/icons/Heart logo.png"
+        src="assets/img/icons/Heart logo.png"
         class="h-8"
         alt="Heart Logo"
       />
@@ -86,27 +86,66 @@
           </li>
           <li class="">
             <a
-              routerLink="/blogs"
+              routerLink="/kitchens"
               routerLinkActive="active"
               class="inline-block py-2 px-3 text-primary-700 text-3xl"
-              aria-current="page"
-              >المدونة</a
+              >المطابخ</a
             >
           </li>
           <li class="">
             <a
-              routerLink="login"
+              routerLink="/blogs"
               routerLinkActive="active"
-              class="inline-block py-2 px-3 text-primary-700 text-md"
-              aria-current="page"
-            >
-              <app-button
-                [background]="'bg-primary-800'"
-                [textColor]="'text-white'"
-                >تسجيل الدخول
-              </app-button></a
+              class="inline-block py-2 px-3 text-primary-700 text-3xl"
+              >المدونة</a
             >
           </li>
+          @if (!session.isLoggedIn()) {
+            <li class="flex items-center justify-center py-2 px-3">
+              <a routerLink="/auth/login" class="inline-block">
+                <app-button [background]="'bg-primary-800'" [textColor]="'text-white'">تسجيل الدخول</app-button>
+              </a>
+            </li>
+          } @else {
+            <li class="relative flex items-center justify-center py-2 px-3">
+              <button
+                type="button"
+                class="flex items-center gap-2 rounded-full bg-secondary-100 ps-1 pe-4 py-1 text-primary-800 hover:bg-secondary-200 transition"
+                (click)="menuOpen = !menuOpen"
+                [attr.aria-expanded]="menuOpen"
+                aria-haspopup="menu"
+              >
+                <img [src]="avatar() | media: 'assets/img/icons/Heart logo.png'" alt="" class="w-9 h-9 rounded-full object-cover bg-white" />
+                <span class="font-bold max-w-[10rem] truncate">{{ displayName() }}</span>
+                <i class="fas fa-chevron-down text-xs"></i>
+              </button>
+              @if (menuOpen) {
+                <div
+                  role="menu"
+                  class="absolute top-full mt-2 end-0 w-56 rounded-2xl bg-secondary-50 shadow-custom border border-secondary-200 py-2 text-right z-50"
+                >
+                  <p class="px-4 pb-2 text-xs text-primary-500 border-b border-secondary-200">{{ roleLabel() }}</p>
+                  @if (session.isKitchen()) {
+                    <a role="menuitem" routerLink="/kitchen" class="block px-4 py-2 text-primary-800 hover:bg-secondary-100">
+                      <i class="fas fa-store ms-2"></i> لوحة المطبخ
+                    </a>
+                  } @else {
+                    <a role="menuitem" routerLink="/profile" class="block px-4 py-2 text-primary-800 hover:bg-secondary-100">
+                      <i class="fas fa-user ms-2"></i> حسابي
+                    </a>
+                    @if (session.isAdmin()) {
+                      <a role="menuitem" routerLink="/admin" class="block px-4 py-2 text-primary-800 hover:bg-secondary-100">
+                        <i class="fas fa-gauge ms-2"></i> لوحة الإدارة
+                      </a>
+                    }
+                  }
+                  <button role="menuitem" type="button" (click)="logout()" class="w-full text-right px-4 py-2 text-red-700 hover:bg-secondary-100">
+                    <i class="fas fa-right-from-bracket ms-2"></i> تسجيل الخروج
+                  </button>
+                </div>
+              }
+            </li>
+          }
         </div>
       </ul>
     </div>

@@ -1,0 +1,16 @@
+// Barrel for shared building blocks: import { ... } from '<relative>/libs';
+export * from './models/api.models';
+export * from './services/session.service';
+export * from './services/api/api-client.service';
+export * from './services/api/auth.service';
+export * from './services/api/content.services';
+export * from './services/api/kitchen-portal.service';
+export * from './services/api/admin.service';
+export * from './utils/errors';
+export * from './utils/labels';
+export * from './utils/format';
+export * from './guards/auth.guards';
+export * from './ui/ui.components';
+export * from './ui/attachments-editor.component';
+export * from './ui/confirm.service';
+export * from './ui/notify.service';
