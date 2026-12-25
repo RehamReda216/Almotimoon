@@ -24,7 +24,10 @@ export interface Paged<T> {
 
 export interface PageQuery {
   page?: number;
+  /** legacy page size param (still accepted by the backend) */
   per_page?: number;
+  /** redesign contract page size param */
+  limit?: number;
   [key: string]: string | number | boolean | undefined;
 }
 
@@ -66,6 +69,33 @@ export interface User {
   ID_document?: MediaRef[];
   registeredMeetups?: string[];
   createdAt?: string;
+  // ── redesign additions (API_CONTRACT §1/§3) ──
+  email_verified?: boolean;
+  referral_source?: ReferralSource | null;
+  /** Arabic governorate name */
+  governorate?: string;
+  /** job title, e.g. "مسؤول توزيع ميداني" */
+  title?: string;
+  national_id?: string;
+  account_status?: AccountStatus;
+  impact_points?: number;
+  organizer_note?: string;
+  last_active_at?: string;
+  /** GET /users/profile only */
+  stats?: ProfileStats;
+}
+
+export type ReferralSource = 'facebook' | 'instagram' | 'friend' | 'other';
+export type AccountStatus = 'active' | 'suspended' | 'blacklisted';
+
+export interface ProfileStats {
+  impact_points: number;
+  beneficiaries: number;
+  upcoming_count: number;
+  upcoming_this_week: number;
+  attended_count: number;
+  volunteer_hours: number;
+  rank: number | null;
 }
 
 export interface KitchenLocation {
@@ -162,11 +192,303 @@ export interface Meetup {
   city_en?: string;
   latitude?: number;
   longitude?: number;
-  owner?: string | Pick<User, '_id' | 'name' | 'profilePicture' | 'role'>;
-  number_of_needed_attendees?: number;
+  owner?: string | MeetupOwner | null;
+  /** null = open meetup ("مفتوح بدون حد أقصى") */
+  number_of_needed_attendees?: number | null;
   number_of_needed_funds?: number;
   number_of_attendees?: number;
   attachments?: MediaRef[];
+  // ── redesign additions (API_CONTRACT §2) ──
+  governorate?: string;
+  /** نقطة التلاقي */
+  meeting_point?: string;
+  google_maps_url?: string;
+  end_date?: string | null;
+  target_meals?: number | null;
+  beneficiaries_count?: number | null;
+  status?: MeetupStatus;
+  registration_open?: boolean;
+  requires_approval?: boolean;
+  attendance_taken?: boolean;
+  /** computed by the API */
+  state?: MeetupState;
+  /** null = open meetup (no limit) */
+  remaining_spots?: number | null;
+  rating_avg?: number | null;
+  reviews_count?: number;
+  my_registration?: MyRegistration | null;
+  /** GET /users/me/meetups past list only */
+  my_review?: Pick<Review, '_id' | 'rating' | 'comment' | 'status' | 'createdAt'> | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type MeetupStatus = 'scheduled' | 'completed' | 'cancelled';
+export type MeetupState = 'upcoming' | 'ongoing' | 'completed' | 'cancelled';
+export type RegistrationStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+export type AttendanceStatus = 'pending' | 'present' | 'absent';
+
+export interface MeetupOwner {
+  _id: string;
+  name: string;
+  phone_number?: string;
+  profilePicture?: MediaRef;
+  role?: Role;
+}
+
+export interface MyRegistration {
+  status: RegistrationStatus;
+  task?: string;
+  attendance?: AttendanceStatus;
+}
+
+/** Query for GET /meetups (contract §2). */
+export interface MeetupQuery extends PageQuery {
+  governorate?: string;
+  /** comma separated MeetupState list */
+  state?: string;
+  scope?: 'mine' | 'others';
+  q?: string;
+  sort?: 'newest' | 'oldest' | 'date_asc';
+  from?: string;
+  to?: string;
+  /** legacy */
+  when?: 'upcoming' | 'past' | '';
+  city?: string;
+}
+
+export interface RegistrationUser {
+  _id: string;
+  name: string;
+  phone_number?: string;
+  /** AS BUILT: organizer lists send both phone and phone_number */
+  phone?: string;
+  email?: string;
+  governorate?: string;
+  impact_points?: number;
+  profilePicture?: MediaRef;
+}
+
+export interface Registration {
+  _id: string;
+  meetup: string | Meetup;
+  user: RegistrationUser | string;
+  status: RegistrationStatus;
+  task?: string;
+  attendance: AttendanceStatus;
+  points_awarded?: boolean;
+  cancel_reason?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MyMeetups {
+  upcoming: Meetup[];
+  past: Meetup[];
+}
+
+export type ReviewStatus = 'pending' | 'published' | 'rejected' | 'hidden';
+
+export interface Review {
+  _id: string;
+  meetup?: string | Pick<Meetup, '_id' | 'title_ar' | 'title_en' | 'date'>;
+  user?: { _id: string; name: string; profilePicture?: MediaRef } | string;
+  rating: number;
+  comment?: string;
+  status: ReviewStatus;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export type FeedbackType = 'suggestion' | 'complaint' | 'problem';
+export type FeedbackStatus = 'new' | 'in_progress' | 'resolved';
+
+export interface Feedback {
+  _id: string;
+  user?: Pick<User, '_id' | 'name' | 'email' | 'phone_number' | 'profilePicture'> | string;
+  type: FeedbackType;
+  message: string;
+  meetup?: Pick<Meetup, '_id' | 'title_ar' | 'title_en' | 'date'> | string | null;
+  against_user?: Pick<User, '_id' | 'name'> | string | null;
+  status: FeedbackStatus;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export type ApplicantType = 'individual' | 'restaurant';
+export type ApplicationStatus = 'pending' | 'interview_scheduled' | 'approved' | 'rejected';
+
+export interface OrganizerApplication {
+  _id: string;
+  user?: Pick<User, '_id' | 'name' | 'email' | 'phone_number' | 'profilePicture'> | string;
+  applicant_type: ApplicantType;
+  name: string;
+  phone: string;
+  governorate: string;
+  address?: string;
+  status: ApplicationStatus;
+  /** e.g. "GR-2048" */
+  reference: string;
+  interview?: { date?: string; meet_link?: string } | null;
+  admin_note?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface OrganizerApplicationPayload {
+  applicant_type: ApplicantType;
+  name: string;
+  phone: string;
+  governorate: string;
+  address?: string;
+}
+
+export type ApplicationAction =
+  | { action: 'schedule'; interview: { date: string; meet_link: string } }
+  | { action: 'approve' }
+  | { action: 'reject'; admin_note?: string };
+
+export interface OrganizerStats {
+  completed_meetups: number;
+  volunteers_count: number;
+  active_meetups: number;
+  meetups_this_week: number;
+}
+
+export interface OrganizerVolunteer {
+  _id: string;
+  name: string;
+  phone_number?: string;
+  email?: string;
+  governorate?: string;
+  account_status: AccountStatus;
+  impact_points: number;
+  completed_tasks: number;
+  last_task?: string | null;
+  organizer_note?: string;
+  profilePicture?: MediaRef;
+  last_attendance?: AttendanceStatus | string | null;
+}
+
+export interface OrganizerVolunteerQuery extends PageQuery {
+  q?: string;
+  governorate?: string;
+  sort?: 'points' | 'participation';
+  meetup?: string;
+}
+
+export interface LeaderboardEntry {
+  _id: string;
+  name: string;
+  title?: string;
+  profilePicture?: MediaRef;
+  impact_points: number;
+  rank: number;
+  account_status?: AccountStatus;
+}
+
+export interface SiteSettings {
+  volunteer_guide?: string;
+  whatsapp_url?: string;
+  support_email?: string;
+  support_phone?: string;
+}
+
+export interface AppNotification {
+  _id: string;
+  user?: string;
+  type: string;
+  title: string;
+  body?: string;
+  link?: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface NotificationsPage extends Paged<AppNotification> {
+  unread_count: number;
+}
+
+export interface Governorate {
+  ar: string;
+  en: string;
+}
+
+/** Contract §1 responses */
+export interface RegisterResult {
+  email: string;
+  verification_required: boolean;
+  resend_in: number;
+}
+export interface Session extends Tokens {
+  user: User;
+}
+
+/** POST /meetups/:id/complete */
+export type CompletedMeetup = Meetup & { points_awarded: number };
+
+// ── Admin dashboard (§10) ──
+export interface DeltaValue {
+  value: number;
+  delta_pct: number | null;
+}
+
+export interface AdminDashboard {
+  cards: { volunteers: DeltaValue; completed_meetups: DeltaValue; organizers: DeltaValue; attendees: DeltaValue };
+  new_volunteers_this_month: number;
+  new_volunteers_delta_pct: number | null;
+  distribution: { active: number; inactive: number; blacklisted: number };
+  referral_sources: { source: ReferralSource | string; count: number; pct: number }[];
+  recent_meetups: (Meetup & { owner_name?: string; attendees_count?: number })[];
+}
+
+export type GrowthPeriod = 'weekly' | 'monthly' | 'yearly';
+export interface AdminGrowth {
+  labels: string[];
+  /** ISO dates matching labels (AS BUILT) */
+  keys?: string[];
+  values: number[];
+  total: number;
+  delta_pct: number | null;
+}
+
+export interface AdminVolunteer extends User {
+  rank?: number;
+  /** AS BUILT: activity bucket (active / inactive / blacklisted) */
+  activity?: string;
+}
+
+export interface AdminVolunteerDetail extends AdminVolunteer {
+  feedback_filed?: Feedback[];
+  feedback_against?: Feedback[];
+  registrations_count?: number;
+  attended_count?: number;
+  [key: string]: unknown;
+}
+
+export interface AdminOrganizer {
+  _id: string;
+  name: string;
+  title?: string;
+  phone_number?: string;
+  email?: string;
+  meetups_count: number;
+  account_status: AccountStatus;
+  profilePicture?: MediaRef;
+}
+
+export interface AdminMeetupCounts {
+  all: number;
+  completed: number;
+  ongoing: number;
+  upcoming: number;
+  cancelled?: number;
+}
+
+export type AdminMeetupRow = Meetup & { owner_name?: string; attendees_count?: number; lat?: number | null; lng?: number | null };
+
+export interface AdminMeetupsPage extends Paged<AdminMeetupRow> {
+  counts: AdminMeetupCounts;
 }
 
 export interface Attendee {

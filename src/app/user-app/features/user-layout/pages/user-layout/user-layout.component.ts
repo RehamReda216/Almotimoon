@@ -1,12 +1,12 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { FooterComponent } from '../../../../shared/components/footer/footer.component';
-import { HeaderComponent } from '../../../../shared/components/header/header.component';
+import { SiteFooterComponent } from '../../../../../libs/ui/design/layout/site-footer.component';
+import { SiteHeaderComponent } from '../../../../../libs/ui/design/layout/site-header.component';
 
 @Component({
   selector: 'app-user-layout',
   standalone: true,
-  imports: [RouterOutlet, FooterComponent, HeaderComponent],
+  imports: [RouterOutlet, SiteHeaderComponent, SiteFooterComponent],
   templateUrl: './user-layout.component.html',
   styleUrl: './user-layout.component.css',
 })

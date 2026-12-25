@@ -32,6 +32,16 @@ export class ApiClient {
     );
   }
 
+  /**
+   * Paginated endpoint whose `data` is an object `{items, ...extra}` (notifications → unread_count,
+   * admin meetups → counts). Returns `{items, pagination, ...extra}`.
+   */
+  getPagedWith<T, X extends object>(path: string, query?: PageQuery): Observable<Paged<T> & X> {
+    return this.http.get<ApiResponse<{ items: T[] } & X>>(this.url(path), { params: this.params(query) }).pipe(
+      map(r => ({ ...(r.data ?? ({} as X)), items: r.data?.items ?? [], pagination: r.has_pagination ? r.pagination_data ?? null : null })),
+    );
+  }
+
   post<T>(path: string, body: unknown = {}): Observable<T> {
     return this.http.post<ApiResponse<T>>(this.url(path), body).pipe(map(r => r.data));
   }

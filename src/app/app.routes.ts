@@ -16,6 +16,12 @@ export const routes: Routes = [
     canActivate: [kitchenGuard],
     loadChildren: () => import('./dashboard-app/kitchen/kitchen.routes').then(m => m.routes),
   },
+  // living style guide (figma-exports/FOUNDATION.md)
+  {
+    path: 'design-system',
+    title: 'نظام التصميم | المطعمون',
+    loadComponent: () => import('./design-system/design-system.component').then(m => m.DesignSystemComponent),
+  },
   // legacy links
   { path: 'login', redirectTo: 'auth/login', pathMatch: 'full' },
   { path: 'register', redirectTo: 'auth/register', pathMatch: 'full' },
