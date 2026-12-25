@@ -1,16 +1,25 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SessionService } from '../../../libs/services/session.service';
+import { ButtonComponent, DS_ASSETS } from '../../../libs/ui/design';
+import { StatusPageComponent } from '../status-page/status-page.component';
 
 @Component({
   selector: 'app-forbiden',
   standalone: true,
-  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, ButtonComponent, StatusPageComponent],
   template: `
-    <section class="flex flex-col items-center justify-center gap-6 py-24 text-center px-4">
-      <i class="fas fa-lock text-7xl text-primary-300"></i>
-      <h1 class="text-3xl font-bold text-primary-800">غير مسموح بالوصول</h1>
-      <p class="text-primary-600">ليست لديك صلاحية لفتح هذه الصفحة.</p>
-      <a routerLink="/home" class="px-8 py-3 rounded-xl bg-primary-800 text-white font-bold">العودة للرئيسية</a>
-    </section>`,
+    <app-status-page code="403" title="غير مسموح بالوصول" [text]="text()" [image]="image">
+      <a appBtn routerLink="/home" class="sm:!w-[220px]">العودة للرئيسية</a>
+      @if (!session.isLoggedIn()) {
+        <a appBtn="secondary" routerLink="/auth/login" class="sm:!w-[220px]">تسجيل الدخول</a>
+      }
+    </app-status-page>
+  `,
 })
-export class ForbidenComponent {}
+export class ForbidenComponent {
+  readonly session = inject(SessionService);
+  readonly image = DS_ASSETS.illustrations.volunteerHands;
+  readonly text = computed(() => (this.session.isLoggedIn() ? 'ليست لديك صلاحية لفتح هذه الصفحة.' : 'سجّل الدخول بحساب لديه صلاحية لفتح هذه الصفحة.'));
+}

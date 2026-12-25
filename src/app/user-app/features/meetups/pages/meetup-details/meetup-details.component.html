@@ -1,119 +1,217 @@
-<div class="mx-s md:mx-md lg:mx-l my-8 font-tajawal text-primary-800">
+<div class="container-content px-[10px] pb-24 pt-8 font-tajawal text-primary-700 md:px-4 lg:px-0 lg:pt-12">
   @if (loading()) {
-    <app-loader />
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12" aria-busy="true" aria-label="جاري التحميل">
+      <app-skeleton class="h-[300px] !rounded-3xl md:h-[460px] lg:col-span-7" />
+      <app-skeleton class="h-[460px] !rounded-3xl lg:col-span-5" />
+    </div>
   } @else if (notFound() || !meetup()) {
-    <app-empty-state icon="fa-calendar-xmark" text="التجمع غير موجود">
-      <a routerLink="/meetups" class="px-6 py-2 rounded-xl bg-primary-800 text-white">كل التجمعات</a>
-    </app-empty-state>
+    <app-ds-empty title="التجمع غير موجود" text="ربما تم حذف هذا التجمع أو أن الرابط غير صحيح.">
+      <a appBtn size="md" routerLink="/meetups">كل التجمعات</a>
+    </app-ds-empty>
   } @else {
     @let m = meetup()!;
-    <nav class="text-sm text-primary-500 mb-6">
-      <a routerLink="/meetups" class="hover:underline">التجمعات</a> <i class="fas fa-chevron-left mx-2 text-xs"></i>
-      <span>{{ m.title_ar | ar: m.title_en }}</span>
+    <nav class="mb-6 flex items-center gap-2 text-[14px] font-medium text-primary-500" aria-label="مسار التنقل">
+      <a routerLink="/meetups" class="hover:text-primary-700 hover:underline">التجمعات</a>
+      <app-icon name="chevron-left" [size]="14" />
+      <span class="truncate text-primary-700" aria-current="page">{{ title() }}</span>
     </nav>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      <div class="lg:col-span-2 space-y-6">
-        <div class="rounded-3xl overflow-hidden bg-primary-50 shadow-custom">
-          @if (activeImage(); as img) {
-            @if (img.type === 'video') {
-              <video [src]="img | media" controls class="w-full max-h-[480px] bg-black"></video>
-            } @else {
-              <img [src]="img | media" alt="" class="w-full h-[300px] md:h-[460px] object-cover" />
-            }
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+      <!-- Gallery -->
+      <div class="flex flex-col gap-3 lg:col-span-7">
+        <div class="relative overflow-hidden rounded-3xl border-[0.67px] border-primary-700/[.14] bg-primary-50 shadow-[0_10px_24px_rgba(55,98,77,0.14)]">
+          @let img = images()[activeImage()];
+          @if (img?.type === 'video') {
+            <video [src]="imageUrl(img)" controls class="h-[300px] w-full bg-black md:h-[460px]"></video>
           } @else {
-            <img src="assets/img/m1.jpg" alt="" class="w-full h-[300px] md:h-[460px] object-cover" />
+            <img [src]="imageUrl(img)" [alt]="'صورة من ' + title()" class="h-[300px] w-full object-cover md:h-[460px]" />
+          }
+          @if (spots()) {
+            <span class="absolute start-4 top-4 rounded-xl bg-page/[.94] px-3 py-1.5 text-[16px] font-bold leading-6 text-primary-700 shadow-[0_4px_12px_rgba(37,65,51,0.15)]">{{ spots() }}</span>
+          }
+          @if (images().length > 1) {
+            <div class="absolute bottom-4 end-4 flex items-center gap-2 rounded-full bg-ink/55 px-2 py-1 text-[13px] font-medium text-page backdrop-blur-sm" dir="ltr">
+              <button type="button" class="grid h-7 w-7 place-items-center rounded-full hover:bg-white/20" aria-label="الصورة السابقة" (click)="stepImage(-1)">
+                <app-icon name="chevron-left" [size]="16" />
+              </button>
+              <span aria-live="polite">{{ activeImage() + 1 }} / {{ images().length }}</span>
+              <button type="button" class="grid h-7 w-7 place-items-center rounded-full hover:bg-white/20" aria-label="الصورة التالية" (click)="stepImage(1)">
+                <app-icon name="chevron-right" [size]="16" />
+              </button>
+            </div>
           }
         </div>
         @if (images().length > 1) {
-          <div class="flex gap-3 overflow-x-auto pb-2">
-            @for (img of images(); track $index) {
-              <button type="button" (click)="activeImage.set(img)" class="flex-none w-24 h-20 rounded-xl overflow-hidden border-2"
-                [class.border-primary-700]="activeImage() === img" [class.border-transparent]="activeImage() !== img">
-                @if (img.type === 'video') {
-                  <span class="w-full h-full flex items-center justify-center bg-primary-800 text-white"><i class="fas fa-play"></i></span>
+          <div class="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+            @for (im of images(); track $index; let i = $index) {
+              <button type="button" class="h-[72px] w-24 flex-none overflow-hidden rounded-xl border-2 transition"
+                [class]="i === activeImage() ? 'border-primary-700' : 'border-transparent opacity-80 hover:opacity-100'"
+                [attr.aria-label]="'عرض الصورة ' + (i + 1)" [attr.aria-current]="i === activeImage() || null" (click)="activeImage.set(i)">
+                @if (im.type === 'video') {
+                  <span class="grid h-full w-full place-items-center bg-primary-700 text-page"><app-icon name="photo" [size]="22" /></span>
                 } @else {
-                  <img [src]="img | media" alt="" class="w-full h-full object-cover" />
+                  <img [src]="imageUrl(im)" alt="" class="h-full w-full object-cover" loading="lazy" />
                 }
               </button>
             }
           </div>
         }
-
-        <article class="bg-secondary-50 rounded-3xl shadow-custom p-6 space-y-4">
-          <h1 class="text-3xl md:text-4xl font-bold">{{ m.title_ar | ar: m.title_en }}</h1>
-          @if (ownerName()) {
-            <p class="text-primary-600"><i class="fas fa-user-tie ms-1"></i> ينظمه: <b>{{ ownerName() }}</b></p>
-          }
-          @if (m.description_ar || m.description_en) {
-            <p class="leading-8 whitespace-pre-line text-primary-700">{{ m.description_ar | ar: m.description_en }}</p>
-          }
-        </article>
       </div>
 
-      <aside class="space-y-6 lg:sticky lg:top-56 self-start">
-        <div class="bg-white rounded-3xl shadow-custom p-6 space-y-4">
-          <ul class="space-y-3">
-            <li class="flex gap-3"><i class="fas fa-calendar w-5 mt-1 text-main-dark"></i>
-              <div><p class="font-bold">{{ m.date | arDate }}</p><p class="text-sm text-primary-500">{{ m.date | arDate: 'hijri' }}</p></div>
-            </li>
-            <li class="flex gap-3"><i class="fas fa-clock w-5 mt-1 text-main-dark"></i><p>{{ m.date | arDate: 'time' }}</p></li>
-            @if (location()) {
-              <li class="flex gap-3"><i class="fas fa-location-dot w-5 mt-1 text-main-dark"></i>
-                <div>
-                  <p>{{ location() }}</p>
-                  @if (mapUrl()) {
-                    <a [href]="mapUrl()" target="_blank" rel="noopener" class="text-sm text-primary-600 hover:underline">عرض على الخريطة <i class="fas fa-up-right-from-square text-xs"></i></a>
-                  }
-                </div>
-              </li>
-            }
-            @if (m.number_of_needed_funds) {
-              <li class="flex gap-3"><i class="fas fa-hand-holding-heart w-5 mt-1 text-main-dark"></i><p>التمويل المطلوب: {{ m.number_of_needed_funds | arNumber }} ج.م</p></li>
-            }
-          </ul>
-
-          <div>
-            <div class="flex justify-between text-sm mb-1">
-              <span><i class="fa-solid fa-people-group ms-1"></i> المتطوعون المسجلون</span>
-              <span>{{ (m.number_of_attendees ?? 0) | arNumber }}@if (m.number_of_needed_attendees) { / {{ m.number_of_needed_attendees | arNumber }} }</span>
-            </div>
-            @if (m.number_of_needed_attendees) {
-              <div class="w-full h-2.5 rounded-full bg-primary-100 overflow-hidden">
-                <div class="h-full bg-primary-600 rounded-full" [style.width.%]="progress()"></div>
-              </div>
-            }
+      <!-- Info / join card -->
+      <aside class="flex flex-col gap-5 rounded-3xl border-[0.67px] border-primary-700/[.14] bg-page p-5 shadow-[inset_0_3px_3px_rgba(55,98,77,0.08),0_10px_24px_rgba(55,98,77,0.14)] md:p-6 lg:sticky lg:top-6 lg:col-span-5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            @if (governorate()) { <p class="text-[14px] font-medium leading-[21px] text-primary-600">{{ governorate() }}</p> }
+            <h1 class="pt-1 text-[24px] font-bold leading-9 text-primary-700 md:text-[28px] md:leading-[42px]">{{ title() }}</h1>
           </div>
+          @if (m.state) { <app-status-pill [state]="m.state" size="md" class="shrink-0" /> }
+        </div>
 
-          @if (session.isKitchen()) {
-            <p class="text-primary-700 bg-secondary-100 rounded-xl p-4">التسجيل في التجمعات متاح بحساب متطوع فقط.</p>
-          } @else if (isRegistered()) {
-            <p class="text-primary-800 bg-primary-100 rounded-xl p-3 text-center font-bold"><i class="fas fa-circle-check ms-1"></i> أنت مسجل في هذا التجمع</p>
-            @if (!isPast()) {
-              <button type="button" (click)="unregister()" [disabled]="busy()"
-                class="w-full py-3 rounded-xl border border-primary-800 text-primary-800 font-bold hover:bg-primary-50 disabled:opacity-60">
-                إلغاء التسجيل
-              </button>
-            }
-          } @else if (isPast()) {
-            <p class="text-center text-primary-500 bg-secondary-100 rounded-xl p-3">انتهى موعد هذا التجمع</p>
-          } @else if (isFull()) {
-            <p class="text-center text-primary-700 bg-secondary-100 rounded-xl p-3">اكتمل عدد المتطوعين، جزاكم الله خيراً</p>
-          } @else {
-            <button type="button" (click)="register()" [disabled]="busy()"
-              class="w-full py-3 rounded-xl bg-primary-800 text-white font-bold text-lg hover:bg-primary-700 transition disabled:opacity-60">
-              @if (busy()) { جاري التسجيل... } @else if (session.isLoggedIn()) { انضم كمتطوع } @else { سجّل الدخول للانضمام }
-            </button>
+        <ul class="flex flex-col gap-4">
+          @for (row of rows(); track row.label) {
+            <li class="flex items-start gap-3">
+              <app-icon [name]="row.icon" [size]="20" class="mt-0.5 shrink-0" />
+              <div class="min-w-0">
+                <p class="text-[12.8px] font-medium leading-5 text-primary-500">{{ row.label }}</p>
+                <p class="text-[16px] font-medium leading-[22px] text-primary-700">{{ row.text }}</p>
+              </div>
+            </li>
           }
+        </ul>
 
-          @if (isOwner()) {
-            <div class="flex gap-2 pt-2 border-t border-secondary-200">
-              <a [routerLink]="['/organizer/meetups', m._id, 'edit']" class="flex-1 text-center py-2 rounded-xl border border-primary-700 text-primary-700 text-sm">تعديل</a>
-              <a [routerLink]="['/organizer/meetups', m._id, 'attendees']" class="flex-1 text-center py-2 rounded-xl border border-primary-700 text-primary-700 text-sm">المتطوعون</a>
-            </div>
+        @if (mapsUrl()) {
+          <a appBtn="soft" size="md" [href]="mapsUrl()" target="_blank" rel="noopener" class="!text-[14px]">
+            <app-icon name="map-pin" [size]="20" /> الاتجاهات على خرائط جوجل
+          </a>
+        }
+
+        @if (m.number_of_needed_attendees) {
+          <app-progress-bar [value]="progress()" size="sm" tone="mid"
+            [label]="'المتطوعون المسجلون ' + count(m.number_of_attendees) + ' / ' + count(m.number_of_needed_attendees)" />
+        } @else {
+          <p class="rounded-10 bg-primary-50 px-3 py-2 text-[14px] font-medium text-primary-700">
+            المتطوعون المسجلون: {{ count(m.number_of_attendees) }} · مفتوح بدون حد أقصى
+          </p>
+        }
+
+        <!-- join / leave -->
+        <div class="flex flex-col gap-2">
+          @switch (action().kind) {
+            @case ('join') {
+              @if (joinHint()) { <p class="text-center text-[12.8px] font-medium leading-5 text-primary-500">{{ joinHint() }}</p> }
+              <button appBtn block class="!text-[16px]" [loading]="reg.busyId() === m._id" (click)="join()">{{ action().label }}</button>
+              @if (!session.isLoggedIn()) { <p class="text-center text-[12.8px] text-primary-500">سنطلب منك تسجيل الدخول ثم نعيدك إلى هنا</p> }
+            }
+            @case ('leave') {
+              <p class="flex items-center justify-center gap-1.5 rounded-10 py-2 text-[14px] font-bold leading-5"
+                [class]="statusTone() === 'success' ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'">
+                <app-icon [name]="statusTone() === 'success' ? 'check-sm' : 'clock'" [size]="16" /> {{ status() }}
+              </p>
+              <button appBtn="danger-outline" block class="!text-[16px]" [loading]="reg.busyId() === m._id" (click)="leave()">{{ action().label }}</button>
+            }
+            @case ('status') {
+              <p class="flex items-center justify-center gap-1.5 rounded-10 bg-success-soft py-2 text-[14px] font-bold leading-5 text-success">
+                <app-icon name="check-sm" [size]="16" /> {{ status() }}
+              </p>
+              <button appBtn block class="!text-[16px]" disabled>{{ action().label }}</button>
+            }
+            @default {
+              <button appBtn block class="!text-[16px]" disabled>{{ action().label }}</button>
+            }
           }
         </div>
+
+        @if (owner(); as o) {
+          <div class="flex items-center gap-3 border-t border-line pt-4">
+            <app-avatar [src]="ownerAvatar()" [name]="o.name" [size]="44" ring="thin" />
+            <div class="min-w-0">
+              <p class="text-[12.8px] font-medium text-primary-500">ينظم التجمع</p>
+              <p class="truncate text-[16px] font-bold text-primary-700">{{ o.name }}</p>
+            </div>
+          </div>
+        }
+
+        @if (isOwner()) {
+          <div class="flex gap-2">
+            <a appBtn="outline" size="sm" class="flex-1" [routerLink]="['/organizer/meetups', m._id, 'edit']">تعديل التجمع</a>
+            <a appBtn="outline" size="sm" class="flex-1" [routerLink]="['/organizer/meetups', m._id, 'attendees']">المتطوعون</a>
+          </div>
+        }
       </aside>
     </div>
+
+    <!-- Description -->
+    @if (m.description_ar || m.description_en || m.meeting_point) {
+      <section class="mt-8 rounded-3xl border-[0.67px] border-primary-700/[.14] bg-page p-5 shadow-[0_10px_24px_rgba(55,98,77,0.10)] md:p-8" aria-label="عن التجمع">
+        <h2 class="text-[22px] font-bold leading-8 text-ink md:text-[24px]">عن التجمع</h2>
+        @if (m.description_ar || m.description_en) {
+          <p class="whitespace-pre-line pt-3 text-[16px] font-medium leading-8 text-primary-700">{{ m.description_ar || m.description_en }}</p>
+        }
+        @if (m.meeting_point) {
+          <p class="mt-4 flex items-center gap-2 rounded-xl bg-primary-50 px-4 py-3 text-[15px] font-medium text-primary-700">
+            <app-icon name="info-location" [size]="20" /> نقطة التلاقي: {{ m.meeting_point }}
+          </p>
+        }
+      </section>
+    }
+
+    <!-- Reviews -->
+    <section class="mt-14" aria-label="آراء المتطوعين">
+      <app-section-heading title="آراء المتطوعين" [subtitle]="m.reviews_count ? count(m.reviews_count) + ' رأي منشور' : 'كلمات المتطوعين بعد اللقاء'" />
+      @if (m.rating_avg) {
+        <div class="flex items-center justify-center gap-2 pt-3">
+          <app-star-rating [value]="m.rating_avg" [size]="20" />
+          <span class="text-[16px] font-bold text-primary-700">{{ m.rating_avg.toFixed(1) }} / 5</span>
+        </div>
+      }
+
+      @if (canReview()) {
+        <form class="mx-auto mt-8 flex max-w-[640px] flex-col gap-4 rounded-3xl border-[0.67px] border-primary-700/[.14] bg-page p-5 shadow-[0_10px_24px_rgba(55,98,77,0.10)] md:p-6"
+          (ngSubmit)="submitReview()">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="text-[18px] font-bold text-ink">كيف كانت تجربتك في هذا التجمع؟</p>
+            <app-star-rating editable [size]="28" [value]="myRating()" (valueChange)="myRating.set($event ?? 0)" ariaLabel="تقييمك للتجمع" />
+          </div>
+          <app-textarea-field name="comment" label="رأيك (اختياري)" placeholder="شاركنا ما أعجبك في التجمع..." [rows]="3" [maxlength]="500" counter
+            [(ngModel)]="myComment" />
+          <button appBtn type="submit" class="self-end !text-[16px]" [disabled]="!myRating()" [loading]="sendingReview()">إرسال التقييم</button>
+        </form>
+      } @else if (myReviewPending()) {
+        <p class="mx-auto mt-6 max-w-[640px] rounded-xl bg-warning-soft px-4 py-3 text-center text-[14px] font-medium text-warning">شكرًا لك! رأيك قيد مراجعة المنظم وسيظهر هنا بعد نشره.</p>
+      }
+
+      <div class="pt-8">
+        @if (reviewsLoading()) {
+          <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            @for (i of [1, 2, 3]; track i) { <app-skeleton class="h-[172px] !rounded-xl" /> }
+          </div>
+        } @else if (reviewsError()) {
+          <app-ds-empty title="تعذر تحميل الآراء">
+            <button appBtn size="md" (click)="loadReviews()">إعادة المحاولة</button>
+          </app-ds-empty>
+        } @else if (!reviews().length) {
+          <app-ds-empty title="لا توجد آراء منشورة بعد"
+            [text]="m.state === 'completed' ? 'ستظهر هنا آراء المتطوعين بعد مراجعتها.' : 'بعد انتهاء التجمع يشاركنا المتطوعون انطباعاتهم هنا.'" />
+        } @else {
+          <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            @for (r of reviews(); track r._id) {
+              <figure class="flex min-h-[172px] flex-col rounded-xl bg-primary-700 p-4 text-primary-50 shadow-[0_12px_28px_rgba(37,65,51,0.16)]">
+                <app-star-rating [value]="r.rating" [size]="16" onDark [ariaLabel]="'التقييم ' + r.rating + ' من 5'" />
+                @if (r.comment) { <blockquote class="pt-2.5 text-[14.4px] font-medium leading-6">“{{ r.comment }}”</blockquote> }
+                <figcaption class="mt-auto flex items-center gap-2.5 pt-3">
+                  <app-avatar [src]="reviewerAvatar(r)" [name]="reviewerName(r)" [size]="32" />
+                  <span>
+                    <span class="block text-[13.12px] font-bold leading-5">{{ reviewerName(r) }}</span>
+                    <span class="block text-[11.2px] leading-[17px] opacity-70">{{ ago(r.createdAt) }}</span>
+                  </span>
+                </figcaption>
+              </figure>
+            }
+          </div>
+        }
+      </div>
+    </section>
   }
+  <app-leave-meetup-dialog />
 </div>

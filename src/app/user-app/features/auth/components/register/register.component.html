@@ -1,217 +1,154 @@
-<div class="login-container flex justify-center h-[100vh]">
-  <div
-    class="w-[98%] xl:w-[70%] text-center rounded-xl px-7 lg:px-14 py-10 text-[var(--accent)]"
-  >
-    <div
-      class="grid grid-cols-1 md:grid-cols-2 gap-5 rounded-md shadow-custom px-8 py-14 md:p-14"
-    >
-      <div class="image flex flex-col justify-center items-center">
-        <a
-          [routerLink]="['/home']"
-          routerLinkActive="active"
-          class="flex items-center space-x-3 rtl:space-x-reverse w-fit"
-        >
-          <img
-            src="assets/img/icons/Heart logo.png"
-            class="h-8"
-            alt="Heart Logo"
-          />
-          <span
-            class="self-center text-5xl font-bold whitespace-nowrap text-primary-600"
-            >مُطعِمُون</span
-          >
-        </a>
+<app-auth-shell [look]="step() === 'form' ? 'hybrid' : 'flow'" [steps]="stepLabels" [step]="stepIndex()" [align]="step() === 'form' ? 'center' : 'top'">
+  @switch (step()) {
+    @case ('form') {
+      @if (desktop()) {
+        <!-- signup-1 (classic card) -->
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="flex flex-col gap-4">
+          <h1 class="text-[32px] font-medium leading-[38px] text-primary-700">انضم إلينا..!</h1>
 
-        <div class="w-[250px] md:w-[300px] lg:w-[350px]">
-          <img
-            class="w-full"
-            src="assets/login/Layer_1.png"
-            alt=""
-          />
-        </div>
+          <div class="mt-[15px] flex flex-col px-1">
+            <label for="su-name" class="text-[14px] font-medium leading-[17px] text-primary-700">الاسم</label>
+            <input id="su-name" formControlName="name" autocomplete="name" placeholder="أدخل اسمك" [class]="classicInput"
+              [class.!border-danger]="invalid('name')" [attr.aria-invalid]="invalid('name') || null" />
+            @if (invalid('name')) { <p class="mt-1 text-[11px] text-danger-text" role="alert">{{ nameError() }}</p> }
+          </div>
+          <div class="flex flex-col px-1">
+            <label for="su-email" class="text-[14px] font-medium leading-[17px] text-primary-700">عنوان البريد الإلكتروني</label>
+            <input id="su-email" type="email" formControlName="email" autocomplete="email" placeholder="أدخل بريدك الإلكتروني" [class]="classicInput"
+              [class.!border-danger]="invalid('email') || !!emailError()" [attr.aria-invalid]="invalid('email') || !!emailError() || null" />
+            @if (invalid('email') || emailError()) { <p class="mt-1 text-[11px] text-danger-text" role="alert">{{ emailError() || emailMessage() }}</p> }
+          </div>
+          <div class="flex flex-col px-1">
+            <label for="su-password" class="text-[14px] font-medium leading-[17px] text-primary-700">كلمة المرور</label>
+            <input id="su-password" type="password" formControlName="password" autocomplete="new-password" placeholder="**************" [class]="classicInput"
+              [class.!border-danger]="invalid('password')" [attr.aria-invalid]="invalid('password') || null" />
+            @if (invalid('password')) { <p class="mt-1 text-[11px] text-danger-text" role="alert">{{ passwordMessage() }}</p> }
+          </div>
+
+          <div class="px-2">
+            <div class="flex items-center gap-1.5 text-[11px] leading-[15px] text-primary-700">
+              <input id="su-terms" type="checkbox" formControlName="terms"
+                class="h-[10px] w-[10px] cursor-pointer appearance-none rounded-[2px] border border-primary-600 bg-transparent p-0 text-primary-700 checked:bg-primary-700 focus:ring-2 focus:ring-primary-200 focus:ring-offset-0" />
+              <label for="su-terms" class="cursor-pointer">أوافق على</label>
+              <button type="button" class="font-medium hover:underline" (click)="termsOpen.set(true)">الشروط والأحكام</button>
+            </div>
+            @if (invalid('terms')) { <p class="mt-1 text-[11px] text-danger-text" role="alert">يجب الموافقة على الشروط والأحكام</p> }
+          </div>
+
+          @if (serverError()) {
+            <p class="rounded-[10px] border-[0.67px] border-[#F1D7D2] bg-[#FAECE9] px-3 py-2 text-[12px] leading-[18px] text-danger-text" role="alert">{{ serverError() }}</p>
+          }
+
+          <button appBtn type="submit" size="md" block [loading]="loading()" class="!text-page">التسجيل</button>
+
+          <div class="flex flex-col items-center gap-4">
+            @if (providers().google) {
+              <span class="text-[11px] font-medium leading-[13px] text-primary-600">أو</span>
+              <button type="button" (click)="google()"
+                class="flex h-8 w-[236px] items-center justify-center gap-2.5 rounded-10 border border-primary-100 px-5 text-[12px] font-medium text-primary-700 transition hover:bg-primary-50">
+                <img [src]="img.google" alt="" class="h-6 w-6" />تسجيل الدخول باستخدام Google
+              </button>
+            }
+            <p class="flex items-center justify-center gap-1 text-[14px] font-medium leading-[17px]">
+              <span class="text-[#777870]">هل لديك حساب؟</span>
+              <a routerLink="/auth/login" class="text-primary-700 hover:underline">تسجيل الدخول</a>
+            </p>
+          </div>
+        </form>
+      } @else {
+        <!-- auth-t1 / signup-m1 (flow page) -->
+        <app-auth-heading eyebrow="انضم إلى مجتمع العطاء" title="أهلاً بك في المطعمون" text="أنشئ حسابك كمتطوع، وساهم معنا في إيصال الطعام لمن يحتاجه." />
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="flex flex-col gap-[15px]">
+          <app-text-field formControlName="name" variant="auth" icon="user" label="الاسم الكامل" placeholder="مثال: أحمد محمد" autocomplete="name"
+            [errorMessages]="{ required: 'الاسم مطلوب', minlength: 'الاسم قصير جداً' }" />
+          <app-text-field formControlName="email" type="email" variant="auth" icon="envelope" label="عنوان البريد الإلكتروني" placeholder="name@example.com"
+            autocomplete="email" [error]="emailError()" [errorMessages]="{ required: 'البريد الإلكتروني مطلوب' }" />
+          <div>
+            <app-password-field formControlName="password" variant="auth" label="كلمة المرور" placeholder="8 أحرف على الأقل" autocomplete="new-password"
+              [errorMessages]="{ strongPassword: passwordRuleText, required: 'كلمة المرور مطلوبة' }" />
+            <div class="flex justify-start pt-[5px]">
+              <a routerLink="/auth/forgot-password" class="text-[12px] leading-[18px] text-primary-600 hover:underline">نسيت كلمة المرور؟</a>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center gap-[9px] text-[12px] leading-[18px]">
+              <input id="su-terms-m" type="checkbox" formControlName="terms"
+                class="h-[18px] w-[18px] cursor-pointer appearance-none rounded-[5px] border border-[#9BBCAB] bg-white p-0 text-primary-700 checked:border-primary-700 checked:bg-primary-700 focus:ring-[3px] focus:ring-primary-100 focus:ring-offset-0" />
+              <span><label for="su-terms-m" class="cursor-pointer text-[#666961]">أوافق على </label><button type="button" class="font-medium text-primary-700 underline" (click)="termsOpen.set(true)">الشروط والأحكام</button></span>
+            </div>
+            @if (invalid('terms')) { <p class="mt-1 text-[12px] text-danger-text" role="alert">يجب الموافقة على الشروط والأحكام</p> }
+          </div>
+
+          @if (serverError()) { <p class="text-[12px] leading-[18px] text-danger-text" role="alert">{{ serverError() }}</p> }
+
+          <button type="submit" appBtn="auth" block [loading]="loading()" class="!min-h-[49px] !gap-3 !rounded-[11px] !text-[16px] !leading-6">
+            <app-icon name="arrow-right" [size]="20" />التسجيل
+          </button>
+
+          @if (providers().google) {
+            <div class="flex items-center gap-3" aria-hidden="true">
+              <span class="h-px flex-1 bg-[#E4E3DD]"></span><span class="text-[11px] leading-4 text-[#9B9B95]">أو</span><span class="h-px flex-1 bg-[#E4E3DD]"></span>
+            </div>
+            <button type="button" (click)="google()"
+              class="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-[11px] border-[0.67px] border-primary-100 bg-white text-[13px] font-medium leading-5 text-primary-700 transition hover:bg-primary-50">
+              <img [src]="img.google" alt="" class="h-[21px] w-[21px]" />التسجيل باستخدام Google
+            </button>
+          }
+          <p class="text-center text-[12px] leading-[18px] text-[#777870]">
+            لديك حساب بالفعل؟ <a routerLink="/auth/login" class="font-medium text-primary-700 underline">تسجيل الدخول</a>
+          </p>
+        </form>
+      }
+    }
+
+    @case ('code') {
+      <app-otp-step [email]="email()" purpose="verify" [resendIn]="resendIn()" [verify]="verifyCode"
+        (verified)="onVerified()" (failed)="showStatus($event, retryOtp)" (back)="backFromCode()" />
+    }
+
+    @case ('survey') {
+      <!-- signup-4 / auth-t6 / signup-m2 -->
+      <app-auth-back (back)="finish()" />
+      <app-auth-heading eyebrow="أهلاً بك معنا!" title="من أين عرفت عن المطعمون؟" text="إجابتك تساعدنا على الوصول إلى متطوعين أكثر وصناعة أثر أكبر." />
+      <div class="flex flex-col gap-2.5 pb-[22px]" role="radiogroup" aria-label="من أين عرفت عن المطعمون؟">
+        @for (o of sources; track o.value) {
+          <label class="flex h-[61px] cursor-pointer items-center gap-3 rounded-[13px] border-[0.67px] px-[15px] transition"
+            [class]="source() === o.value ? 'border-primary-600 bg-[#F7FBF8] shadow-[0_7px_18px_rgba(55,98,77,0.07)]' : 'border-[#E1E0DA] bg-white hover:border-primary-300'">
+            <input type="radio" name="referral" class="peer sr-only" [value]="o.value" [checked]="source() === o.value" (change)="pick(o.value)" />
+            <img [src]="o.icon" alt="" class="h-[38px] w-[38px] shrink-0" />
+            <span class="flex-1 text-[14px] font-medium leading-[21px]" [class]="source() === o.value ? 'text-[#264D3A]' : 'text-[#4C504B]'">{{ o.label }}</span>
+            <!-- decorative share bar from the design -->
+            <span class="flex items-center gap-3" aria-hidden="true">
+              <span class="h-1 w-20 overflow-hidden rounded-full bg-[#ECECE7]" dir="ltr"><span class="block h-full rounded-full bg-[#8BB29D]" [style.width.%]="o.pct"></span></span>
+              <span class="w-[21px] font-[Poppins,Tajawal] text-[10px] font-medium leading-[15px] text-[#888B84]" dir="ltr">{{ o.pct }}%</span>
+            </span>
+            <span class="ms-3 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-[0.67px] peer-focus-visible:ring-[3px] peer-focus-visible:ring-primary-200"
+              [class]="source() === o.value ? 'border-primary-700' : 'border-[#B9BBB5]'">
+              @if (source() === o.value) { <span class="h-[9px] w-[9px] rounded-full bg-primary-700"></span> }
+            </span>
+          </label>
+        }
+        @if (sourceError()) { <p class="text-[12px] leading-[18px] text-danger-text" role="alert">{{ sourceError() }}</p> }
       </div>
-
-      <div class="form text-right">
-        <div class="max-w-sm mx-auto text-primary-700">
-          <h2
-            class="text-2xl font-bold text-[var(--accent)] my-4 drop-shadow-sm text-center md:text-right"
-          >
-            مرحباً بك مرة أُخرى!
-          </h2>
-
-          <span class="block my-4 text-center md:text-right">
-            أدخل بياناتك للوصول إلى حسابك
-          </span>
-
-          <form [formGroup]="registerForm" (ngSubmit)="registerOperation()">
-            <!-- name -->
-            <div class="mb-8">
-              <label for="name" class="block mb-3 text-[11px] font-medium">
-                الاسم بالكامل
-              </label>
-
-              <input
-                type="text"
-                formControlName="name"
-                id="name"
-                class="bg-transparent border border-[#D9D9D9] text-sm rounded-lg focus:border-primary-700 focus:outline-none block w-full p-2.5"
-                placeholder="أدخل اسمك"
-              />
-
-              @if (registerForm.get("name")?.touched) {
-                @if (registerForm.get("name")?.errors?.["required"]) {
-                  <p class="mt-2 text-xs text-red-600">
-                    <span class="font-medium">تنبيه:</span> اسم المستخدم مطلوب
-                  </p>
-                } @else if (registerForm.get("name")?.errors?.["minlength"]) {
-                  <p class="mt-2 text-xs text-red-600">
-                    <span class="font-medium">تنبيه:</span> الاسم قصير جداً
-                  </p>
-                }
-              }
-            </div>
-
-            <!-- email -->
-            <div class="mb-8">
-              <label for="email" class="block mb-3 text-[11px] font-medium">
-                البريد الإلكتروني
-              </label>
-
-              <input
-                type="email"
-                formControlName="email"
-                id="email"
-                class="bg-transparent border border-[#D9D9D9] text-sm rounded-lg focus:border-primary-700 focus:outline-none block w-full p-2.5"
-                placeholder="أدخل بريدك الإلكتروني"
-              />
-
-              @if (registerForm.get("email")?.touched) {
-                @if (registerForm.get("email")?.errors?.["required"]) {
-                  <p class="mt-2 text-xs text-red-600">
-                    <span class="font-medium">تنبيه:</span> البريد الإلكتروني
-                    مطلوب
-                  </p>
-                } @else if (registerForm.get("email")?.errors?.["email"]) {
-                  <p class="mt-2 text-xs text-red-600">
-                    <span class="font-medium">تنبيه:</span> أدخل بريد إلكتروني
-                    صحيح
-                  </p>
-                }
-              }
-            </div>
-
-            <!-- password -->
-            <div class="mb-8">
-              <label
-                for="password"
-                class="mb-3 text-[11px] flex justify-between font-medium"
-              >
-                كلمة المرور
-              </label>
-
-              <input
-                type="password"
-                formControlName="password"
-                id="password"
-                class="bg-transparent border border-[#D9D9D9] text-sm rounded-lg focus:border-primary-700 focus:outline-none block w-full p-2.5"
-              />
-
-              @if (registerForm.get("password")?.touched) {
-                @if (registerForm.get("password")?.errors?.["required"]) {
-                  <p class="mt-2 text-xs text-red-600">
-                    <span class="font-medium">تنبيه:</span> كلمة المرور مطلوبة
-                  </p>
-                } @else if (
-                  registerForm.get("password")?.errors?.["minlength"]
-                ) {
-                  <p class="mt-2 text-xs text-red-600">
-                    <span class="font-medium">تنبيه:</span> يجب أن تكون كلمة
-                    المرور 8 أحرف على الأقل
-                  </p>
-                } @else if (registerForm.get("password")?.errors?.["pattern"]) {
-                  <p class="mt-2 text-xs text-red-600">
-                    <span class="font-medium">تنبيه:</span> يجب أن تحتوي على حرف
-                    إنجليزي كبير وحرف صغير ورقم
-                  </p>
-                }
-              }
-            </div>
-
-            <!-- phone -->
-            <div class="mb-8">
-              <label for="phone" class="mb-3 text-[11px] font-medium">
-                رقم الهاتف
-              </label>
-
-              <input
-                type="tel"
-                formControlName="phone_number"
-                id="phone"
-                class="bg-transparent border border-[#D9D9D9] text-sm rounded-lg focus:border-primary-700 focus:outline-none block w-full p-2.5"
-              />
-
-              @if (registerForm.get("phone_number")?.touched) {
-                @if (registerForm.get("phone_number")?.errors?.["required"]) {
-                  <p class="mt-2 text-xs text-red-600">
-                    <span class="font-medium">تنبيه:</span> رقم الهاتف مطلوب
-                  </p>
-                } @else if (
-                  registerForm.get("phone_number")?.errors?.["pattern"]
-                ) {
-                  <p class="mt-2 text-xs text-red-600">
-                    <span class="font-medium">تنبيه:</span> أدخل رقم هاتف صحيح
-                    (مثال: 01012345678)
-                  </p>
-                }
-              }
-            </div>
-
-            <!-- remember -->
-            <!-- <div class="flex items-center justify-between text-[12px]">
-              <div class="flex items-center">
-                <input type="checkbox" class="w-4 h-4 border rounded-sm" />
-                <label class="ms-2">تذكرني</label>
-              </div>
-            </div> -->
-
-            <app-button
-              [disabled]="isLoading()"
-              [background]="'bg-primary-800'"
-              [textColor]="'text-white'"
-              [width]="'w-full'"
-            >
-              @if (isLoading()) {
-                <span class="text-center"> جاري التحميل ... </span>
-              } @else {
-                <span> إنشاء حساب</span>
-              }
-            </app-button>
-
-            <div class="w-fit mx-auto my-4 text-center">
-              @if (providers().google || providers().facebook) {
-                <span class="text-primary-700 font-medium flex justify-center mb-3">أو</span>
-                @if (providers().google) {
-                  <button type="button" (click)="oauth('google')"
-                    class="flex gap-2 items-center border rounded-3xl py-3 px-6 mb-3 w-full justify-center hover:bg-secondary-100">
-                    <img src="assets/login/icons8-google 1.png" alt="" />
-                    <span class="text-[12px]">التسجيل باستخدام Google</span>
-                  </button>
-                }
-                @if (providers().facebook) {
-                  <button type="button" (click)="oauth('facebook')"
-                    class="flex gap-2 items-center border rounded-3xl py-3 px-6 mb-3 w-full justify-center hover:bg-secondary-100">
-                    <i class="fab fa-facebook text-[#1877F2] text-lg"></i>
-                    <span class="text-[12px]">التسجيل باستخدام Facebook</span>
-                  </button>
-                }
-              }
-              <a routerLink="/auth/login" class="hover:underline block mt-2"><span>لديك حساب بالفعل؟ </span><b>تسجيل الدخول</b></a>
-              <a routerLink="/auth/kitchen/register" class="hover:underline block mt-3 text-[12px]">
-                <i class="fas fa-store ms-1"></i> هل تملك مطعماً أو مطبخاً منزلياً؟ سجّله هنا</a>
-            </div>
-          </form>
-        </div>
+      <button type="button" appBtn="auth" block [loading]="loading()" class="!min-h-[49px] !gap-3 !rounded-[11px] !text-[16px] !leading-6" (click)="saveSource()">
+        <app-icon name="arrow-right" [size]="20" />متابعة
+      </button>
+      <div class="flex justify-center pt-3.5">
+        <button type="button" class="text-[11px] font-medium leading-4 text-primary-700 underline" (click)="finish()">تخطي الآن</button>
       </div>
-    </div>
-  </div>
-</div>
+    }
+  }
+</app-auth-shell>
+
+<app-terms-dialog [(open)]="termsOpen" (accepted)="form.controls.terms.setValue(true)" />
+
+<!-- signup-sec3 / signup-m3 -->
+<app-auth-status-dialog [open]="successOpen()" kind="success" title="تم التسجيل بنجاح!" message="أهلاً بك في فريق المتطوعين، بانتظار إسهاماتك معنا."
+  actionText="ابدأ الآن" (action)="go('/home')" (secondary)="go('/home')" (openChange)="!$event && go('/home')" />
+
+<!-- signup-sec1 / signup-sec2 -->
+<app-auth-status-dialog [(open)]="statusOpen" [kind]="statusKind()"
+  [title]="statusKind() === 'offline' ? 'لا يوجد اتصال بالإنترنت' : 'عذراً، لم يتم التسجيل'"
+  [message]="statusKind() === 'offline' ? 'يرجى التحقق من اتصال الشبكة لديك والمحاولة مرة أخرى.' : 'حدث خطأ غير متوقع أثناء حفظ بياناتك. يرجى المحاولة مرة أخرى.'"
+  actionText="إعادة المحاولة" (action)="retry()" (secondary)="go('/home')" />

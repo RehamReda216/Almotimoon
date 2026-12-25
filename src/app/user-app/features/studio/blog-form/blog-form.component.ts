@@ -1,18 +1,19 @@
-import { Component, OnDestroy, OnInit, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Blog } from '../../../../libs/models/api.models';
 import { BlogPayload, BlogsService } from '../../../../libs/services/api/content.services';
-import { NotifyService } from '../../../../libs/ui/notify.service';
-import { LoaderComponent } from '../../../../libs/ui/ui.components';
-import { AttachmentChanges, AttachmentsEditorComponent } from '../../../../libs/ui/attachments-editor.component';
-import { FORMAT_PIPES } from '../../../../libs/utils/format';
+import { AttachmentChanges } from '../../../../libs/ui/attachments-editor.component';
+import { ButtonComponent, DS_FORMS, IconComponent, NotifyService, SkeletonComponent } from '../../../../libs/ui/design';
+import { MediaPipe } from '../../../../libs/utils/format';
+import { BlogMediaEditorComponent } from './blog-media-editor.component';
 
 @Component({
   selector: 'app-blog-form',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, LoaderComponent, AttachmentsEditorComponent, ...FORMAT_PIPES],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, RouterLink, ButtonComponent, IconComponent, SkeletonComponent, ...DS_FORMS, BlogMediaEditorComponent, MediaPipe],
   templateUrl: './blog-form.component.html',
 })
 export class BlogFormComponent implements OnInit, OnDestroy {
@@ -29,6 +30,8 @@ export class BlogFormComponent implements OnInit, OnDestroy {
   existing = signal<Blog | null>(null);
   thumbnail: File | null = null;
   thumbnailPreview = signal<string | null>(null);
+  /** shown after a submit attempt without a cover (new articles only) */
+  coverMissing = signal(false);
   media: AttachmentChanges = { keepIds: [], files: [], dirty: false };
   categories = signal<string[]>([]);
 
@@ -110,16 +113,14 @@ export class BlogFormComponent implements OnInit, OnDestroy {
     if (old) URL.revokeObjectURL(old);
     this.thumbnail = file;
     this.thumbnailPreview.set(URL.createObjectURL(file));
+    this.coverMissing.set(false);
   }
 
   submit(): void {
-    if (this.form.invalid) {
+    this.coverMissing.set(!this.isEdit && !this.thumbnail);
+    if (this.form.invalid || this.coverMissing()) {
       this.form.markAllAsTouched();
-      this.notify.error('يرجى مراجعة الحقول المطلوبة');
-      return;
-    }
-    if (!this.isEdit && !this.thumbnail) {
-      this.notify.error('يرجى اختيار صورة مصغّرة للمقال');
+      this.notify.error(this.form.invalid ? 'يرجى مراجعة الحقول المطلوبة' : 'يرجى اختيار صورة الغلاف للمقال');
       return;
     }
     const v = this.form.getRawValue();

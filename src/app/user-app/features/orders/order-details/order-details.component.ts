@@ -1,4 +1,3 @@
-import { NgClass } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -6,9 +5,21 @@ import { Kitchen, Meal, Order, OrderStatus } from '../../../../libs/models/api.m
 import { OrdersService } from '../../../../libs/services/api/content.services';
 import { ConfirmService } from '../../../../libs/ui/confirm.service';
 import { NotifyService } from '../../../../libs/ui/notify.service';
-import { BadgeComponent, EmptyStateComponent, LoaderComponent } from '../../../../libs/ui/ui.components';
-import { FORMAT_PIPES } from '../../../../libs/utils/format';
-import { ORDER_STATUS_CLASSES, ORDER_STATUS_LABELS } from '../../../../libs/utils/labels';
+import {
+  ButtonComponent, DsEmptyStateComponent, IconComponent, PillComponent, PillTone, SkeletonComponent, clockTime, gregorianDate,
+} from '../../../../libs/ui/design';
+import { ORDER_STATUS_LABELS } from '../../../../libs/utils/labels';
+import { priceText } from '../../../shared/components/meal-card/meal-format';
+
+const STATUS_TONES: Record<OrderStatus, PillTone> = {
+  pending: 'waiting',
+  accepted: 'soft',
+  preparing: 'soft',
+  ready: 'success',
+  picked_up: 'mint',
+  completed: 'green',
+  cancelled: 'danger',
+};
 
 const FLOW: OrderStatus[] = ['pending', 'accepted', 'preparing', 'ready', 'picked_up', 'completed'];
 const FINAL: OrderStatus[] = ['completed', 'cancelled'];
@@ -16,7 +27,7 @@ const FINAL: OrderStatus[] = ['completed', 'cancelled'];
 @Component({
   selector: 'app-order-details',
   standalone: true,
-  imports: [NgClass, RouterLink, LoaderComponent, EmptyStateComponent, BadgeComponent, ...FORMAT_PIPES],
+  imports: [RouterLink, ButtonComponent, IconComponent, PillComponent, SkeletonComponent, DsEmptyStateComponent],
   templateUrl: './order-details.component.html',
 })
 export class OrderDetailsComponent implements OnInit, OnDestroy {
@@ -28,7 +39,8 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
   private confirm = inject(ConfirmService);
 
   readonly labels = ORDER_STATUS_LABELS;
-  readonly classes = ORDER_STATUS_CLASSES;
+  readonly tones = STATUS_TONES;
+  readonly priceText = priceText;
   readonly flow = FLOW;
 
   order = signal<Order | null>(null);
@@ -82,6 +94,15 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
           }
         },
       });
+  }
+
+  dateTime(d?: string | null): string {
+    return d ? `${gregorianDate(d)} · ${clockTime(d)}` : '';
+  }
+
+  kitchenName(): string {
+    const k = this.kitchen();
+    return k ? k.name_ar || k.name_en || '' : '';
   }
 
   mealName(item: Order['items'][number]): string {

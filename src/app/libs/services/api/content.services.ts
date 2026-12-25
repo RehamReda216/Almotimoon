@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, shareReplay } from 'rxjs';
 import {
-  Attendee, Blog, Kitchen, Meal, Meetup, Metadata, Order, OrderStats, OrderStatus, PageQuery, Paged,
+  AttendanceStatus, Attendee, CompletedMeetup, Blog, Governorate, Kitchen, Meal, Meetup, MeetupQuery, Metadata, MyMeetups, Order, OrderStats,
+  OrderStatus, PageQuery, Paged, Registration, RegistrationStatus, Review,
 } from '../../models/api.models';
 import { ApiClient, toFormData } from './api-client.service';
 
@@ -12,6 +13,11 @@ export class MetadataService {
   private api = inject(ApiClient);
   get(): Observable<Metadata> {
     return this.api.get<Metadata>('/metadata');
+  }
+  private govs$?: Observable<Governorate[]>;
+  /** The 27 Egyptian governorates `[{ar, en}]` (cached). */
+  governorates(): Observable<Governorate[]> {
+    return (this.govs$ ??= this.api.get<Governorate[]>('/metadata/governorates').pipe(shareReplay(1)));
   }
 }
 
@@ -64,16 +70,33 @@ export interface MeetupPayload {
   country_en?: string;
   latitude?: number;
   longitude?: number;
-  number_of_needed_attendees?: number;
+  number_of_needed_attendees?: number | null;
   number_of_needed_funds?: number;
   owner?: string; // admin only
+  // redesign additions
+  governorate?: string;
+  meeting_point?: string;
+  google_maps_url?: string;
+  end_date?: string | null; // ISO
+  target_meals?: number | null;
+  beneficiaries_count?: number | null;
+  /** null = open (no limit) */
+  // number_of_needed_attendees above accepts null too
+  registration_open?: boolean;
+  requires_approval?: boolean;
+}
+
+export interface RegistrationUpdate {
+  status?: 'approved' | 'rejected';
+  task?: string;
+  attendance?: AttendanceStatus;
 }
 
 @Injectable({ providedIn: 'root' })
 export class MeetupsService {
   private api = inject(ApiClient);
-  /** query: page, per_page, when=upcoming|past, city */
-  list(query?: PageQuery): Observable<Paged<Meetup>> {
+  /** query: page, limit, governorate, state (comma list), scope=mine|others, q, sort (newest|oldest = creation order; default date_asc), from, to (legacy: when, city) */
+  list(query?: MeetupQuery): Observable<Paged<Meetup>> {
     return this.api.getPaged<Meetup>('/meetups', query);
   }
   get(id: string): Observable<Meetup> {
@@ -103,6 +126,49 @@ export class MeetupsService {
   }
   registeredBy(userId: string, query?: PageQuery): Observable<Paged<Meetup>> {
     return this.api.getPaged<Meetup>(`/users/${userId}/registered-meetups`, query);
+  }
+
+  // ── redesign (API_CONTRACT §2) ──
+  /** Volunteer: join the meetup (pending when requires_approval). Returns the decorated meetup. */
+  join(id: string): Observable<Meetup> {
+    return this.api.post<Meetup>(`/meetups/${id}/join`);
+  }
+  /** Volunteer: leave with an optional reason (vol-apology). */
+  leave(id: string, reason?: string): Observable<Meetup> {
+    return this.api.post<Meetup>(`/meetups/${id}/leave`, reason ? { reason } : {});
+  }
+  /** Volunteer profile lists `{upcoming, past}` (past items carry my_review). */
+  myMeetups(): Observable<MyMeetups> {
+    return this.api.get<MyMeetups>('/users/me/meetups');
+  }
+  /** Owner/admin: إغلاق/فتح التسجيل */
+  setRegistrationOpen(id: string, open: boolean): Observable<Meetup> {
+    return this.api.patch<Meetup>(`/meetups/${id}/registration`, { open });
+  }
+  cancel(id: string, reason?: string): Observable<Meetup> {
+    return this.api.post<Meetup>(`/meetups/${id}/cancel`, reason ? { reason } : {});
+  }
+  /** Marks completed and awards +10 impact points to attendees. */
+  complete(id: string): Observable<CompletedMeetup> {
+    return this.api.post<CompletedMeetup>(`/meetups/${id}/complete`);
+  }
+  registrations(id: string, query?: PageQuery & { status?: RegistrationStatus }): Observable<Paged<Registration>> {
+    return this.api.getPaged<Registration>(`/meetups/${id}/registrations`, query);
+  }
+  updateRegistration(id: string, regId: string, changes: RegistrationUpdate): Observable<Registration> {
+    return this.api.patch<Registration>(`/meetups/${id}/registrations/${regId}`, changes);
+  }
+  /** كشف الحضور: sets attendance_taken=true. */
+  saveAttendance(id: string, items: { registration_id: string; attendance: AttendanceStatus }[]): Observable<unknown> {
+    return this.api.put(`/meetups/${id}/attendance`, { items });
+  }
+  /** Published reviews (public). */
+  reviews(id: string, query?: PageQuery): Observable<Paged<Review>> {
+    return this.api.getPaged<Review>(`/meetups/${id}/reviews`, query);
+  }
+  /** Volunteer with an approved registration on a past meetup → pending review. */
+  addReview(id: string, rating: number, comment?: string): Observable<Review> {
+    return this.api.post<Review>(`/meetups/${id}/reviews`, { rating, ...(comment ? { comment } : {}) });
   }
 }
 

@@ -1,28 +1,39 @@
-import { Component, inject, signal } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { KitchenPortalService } from '../../../../../libs/services/api/kitchen-portal.service';
+import { ButtonComponent, IconComponent, PasswordFieldComponent, TextFieldComponent, TextareaFieldComponent, matchFields } from '../../../../../libs/ui/design';
 import { NotifyService } from '../../../../../libs/ui/notify.service';
-import { AUTH_INPUT, AuthShellComponent } from '../auth-shell/auth-shell.component';
-import { PASSWORD_PATTERN, PHONE_PATTERN } from '../register/register.component';
+import { AppError } from '../../../../../libs/utils/errors';
+import { AuthHeadingComponent, AuthStatusDialogComponent } from '../../shared/auth-ui.components';
+import { isOffline, isUnexpected } from '../../shared/auth-utils';
+import { AuthShellComponent } from '../auth-shell/auth-shell.component';
 
-function matchPasswords(group: AbstractControl): ValidationErrors | null {
-  return group.get('password')?.value === group.get('confirm')?.value ? null : { mismatch: true };
-}
+/** Kitchen password rule (kitchen.schema.js): 8+ chars with upper + lower case and a digit. */
+const KITCHEN_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+const PHONE_PATTERN = /^\+?[\d\s-]{7,20}$/;
 
+/** Kitchen / restaurant registration, restyled with the auth flow look (510 card on desktop, full page below). */
 @Component({
   selector: 'app-kitchen-register',
-  standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, AuthShellComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule, RouterLink, ButtonComponent, IconComponent, TextFieldComponent, TextareaFieldComponent, PasswordFieldComponent,
+    AuthShellComponent, AuthHeadingComponent, AuthStatusDialogComponent,
+  ],
   templateUrl: './kitchen-register.component.html',
 })
 export class KitchenRegisterComponent {
   private portal = inject(KitchenPortalService);
   private notify = inject(NotifyService);
   private router = inject(Router);
-  inputClass = AUTH_INPUT;
   loading = signal(false);
+  serverError = signal<string | null>(null);
+  statusOpen = signal(false);
+  statusKind = signal<'error' | 'offline'>('error');
+
+  readonly passwordHint = '8 أحرف على الأقل، حرف كبير وصغير ورقم';
 
   form = inject(FormBuilder).nonNullable.group(
     {
@@ -35,26 +46,28 @@ export class KitchenRegisterComponent {
       city: ['', [Validators.required, Validators.maxLength(100)]],
       address: ['', [Validators.required, Validators.maxLength(300)]],
       country: ['مصر'],
-      password: ['', [Validators.required, Validators.pattern(PASSWORD_PATTERN)]],
+      password: ['', [Validators.required, Validators.pattern(KITCHEN_PASSWORD)]],
       confirm: ['', Validators.required],
       agree: [false, Validators.requiredTrue],
     },
-    { validators: matchPasswords },
+    { validators: matchFields('password', 'confirm') },
   );
 
-  invalid(name: keyof typeof this.form.controls): boolean {
-    const c = this.form.controls[name];
-    return c.touched && c.invalid;
+  agreeInvalid(): boolean {
+    const c = this.form.controls.agree;
+    return c.invalid && c.touched;
   }
 
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.notify.error('يرجى مراجعة الحقول المطلوبة');
+      this.serverError.set('يرجى مراجعة الحقول المطلوبة');
       return;
     }
+    if (this.loading()) return;
     const v = this.form.getRawValue();
     const nameEn = v.name_en.trim();
+    this.serverError.set(null);
     this.loading.set(true);
     this.portal
       .register({
@@ -74,7 +87,24 @@ export class KitchenRegisterComponent {
           this.notify.success('تم استلام طلب التسجيل، سيتم تفعيل المطبخ بعد مراجعة الإدارة');
           this.router.navigateByUrl('/kitchen');
         },
-        error: err => this.notify.error(err),
+        error: (e: AppError) => {
+          if (isOffline(e) || isUnexpected(e)) {
+            this.statusKind.set(isOffline(e) ? 'offline' : 'error');
+            this.statusOpen.set(true);
+          } else {
+            this.serverError.set(e.message);
+          }
+        },
       });
+  }
+
+  retry(): void {
+    this.statusOpen.set(false);
+    this.submit();
+  }
+
+  home(): void {
+    this.statusOpen.set(false);
+    this.router.navigateByUrl('/home');
   }
 }

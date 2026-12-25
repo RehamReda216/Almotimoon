@@ -1,102 +1,71 @@
-<app-page-header title="بيانات المطبخ" subtitle="هذه البيانات تظهر للمتطوعين في صفحة مطبخكم" />
+<dash-page-head title="بيانات المطبخ" subtitle="هذه البيانات تظهر للمتطوعين في صفحة مطبخكم" />
 
-<form (ngSubmit)="save()" class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-  <div class="xl:col-span-2 flex flex-col gap-6" [formGroup]="form">
-    <section class="bg-white rounded-3xl shadow-custom p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-      <h2 class="md:col-span-2 text-xl font-bold text-primary-800">المعلومات الأساسية</h2>
-      <label class="flex flex-col gap-1">
-        <span class="text-sm text-primary-700">الاسم بالعربية *</span>
-        <input formControlName="name_ar" class="rounded-xl border bg-secondary-50 p-2.5 focus:ring-0 focus:border-primary-600" [class.border-red-500]="invalid('name_ar')" [class.border-secondary-300]="!invalid('name_ar')" />
-      </label>
-      <label class="flex flex-col gap-1">
-        <span class="text-sm text-primary-700">الاسم بالإنجليزية *</span>
-        <input formControlName="name_en" dir="ltr" class="rounded-xl border bg-secondary-50 p-2.5 focus:ring-0 focus:border-primary-600" [class.border-red-500]="invalid('name_en')" [class.border-secondary-300]="!invalid('name_en')" />
-      </label>
-      <label class="flex flex-col gap-1">
-        <span class="text-sm text-primary-700">رقم الهاتف *</span>
-        <input formControlName="phone_number" type="tel" dir="ltr" class="rounded-xl border bg-secondary-50 p-2.5 focus:ring-0 focus:border-primary-600" [class.border-red-500]="invalid('phone_number')" [class.border-secondary-300]="!invalid('phone_number')" />
-        @if (invalid('phone_number')) { <span class="text-xs text-red-600">رقم الهاتف غير صحيح</span> }
-      </label>
-      <label class="flex flex-col gap-1">
-        <span class="text-sm text-primary-700">اسم المسؤول</span>
-        <input formControlName="manager_name" class="rounded-xl border border-secondary-300 bg-secondary-50 p-2.5 focus:ring-0 focus:border-primary-600" />
-      </label>
-      <label class="flex flex-col gap-1 md:col-span-2">
-        <span class="text-sm text-primary-700">وصف المطبخ بالعربية</span>
-        <textarea formControlName="description_ar" rows="3" class="rounded-xl border border-secondary-300 bg-secondary-50 p-2.5 focus:ring-0 focus:border-primary-600"></textarea>
-      </label>
-      <label class="flex flex-col gap-1 md:col-span-2">
-        <span class="text-sm text-primary-700">الوصف بالإنجليزية</span>
-        <textarea formControlName="description_en" rows="2" dir="ltr" class="rounded-xl border border-secondary-300 bg-secondary-50 p-2.5 focus:ring-0 focus:border-primary-600"></textarea>
-      </label>
+<form (ngSubmit)="save()" class="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-3">
+  <div class="flex flex-col gap-4 xl:col-span-2" [formGroup]="form">
+    <section [class]="card + ' grid grid-cols-1 gap-4 p-6 md:grid-cols-2 md:p-8'">
+      <h2 class="text-[18px] font-bold leading-[27px] text-ink-dash md:col-span-2">المعلومات الأساسية</h2>
+      <app-text-field formControlName="name_ar" label="الاسم بالعربية" />
+      <app-text-field formControlName="name_en" label="الاسم بالإنجليزية" dir="ltr" />
+      <app-text-field formControlName="phone_number" type="tel" dir="ltr" label="رقم الهاتف" [errorMessages]="{ pattern: 'رقم الهاتف غير صحيح' }" />
+      <app-text-field formControlName="manager_name" label="اسم المسؤول" />
+      <app-textarea-field class="md:col-span-2" formControlName="description_ar" label="وصف المطبخ بالعربية" [rows]="3" />
+      <app-textarea-field class="md:col-span-2" formControlName="description_en" label="الوصف بالإنجليزية" [rows]="2" />
     </section>
 
-    <section class="bg-white rounded-3xl shadow-custom p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-      <h2 class="md:col-span-3 text-xl font-bold text-primary-800">العنوان والموقع</h2>
-      <label class="flex flex-col gap-1 md:col-span-3">
-        <span class="text-sm text-primary-700">العنوان بالتفصيل</span>
-        <input formControlName="address" class="rounded-xl border border-secondary-300 bg-secondary-50 p-2.5 focus:ring-0 focus:border-primary-600" />
-      </label>
-      <label class="flex flex-col gap-1">
-        <span class="text-sm text-primary-700">المدينة</span>
-        <input formControlName="city" class="rounded-xl border border-secondary-300 bg-secondary-50 p-2.5 focus:ring-0 focus:border-primary-600" />
-      </label>
-      <label class="flex flex-col gap-1">
-        <span class="text-sm text-primary-700">الدولة</span>
-        <input formControlName="country" class="rounded-xl border border-secondary-300 bg-secondary-50 p-2.5 focus:ring-0 focus:border-primary-600" />
-      </label>
+    <section [class]="card + ' grid grid-cols-1 gap-4 p-6 md:grid-cols-3 md:p-8'">
+      <h2 class="text-[18px] font-bold leading-[27px] text-ink-dash md:col-span-3">العنوان والموقع</h2>
+      <app-text-field class="md:col-span-3" formControlName="address" label="العنوان بالتفصيل" />
+      <app-text-field formControlName="city" label="المدينة" />
+      <app-text-field formControlName="country" label="الدولة" />
       <div class="flex items-end">
-        <button type="button" (click)="useMyLocation()" [disabled]="locating()" class="w-full px-4 py-2.5 rounded-xl border border-primary-700 text-primary-700 hover:bg-primary-50 disabled:opacity-50">
-          <i class="fas fa-location-crosshairs ms-1"></i> {{ locating() ? 'جاري التحديد...' : 'استخدم موقعي الحالي' }}
+        <button appBtn="outline" size="md" block class="!h-[50px] !text-[13px] !font-bold" type="button" (click)="useMyLocation()" [loading]="locating()">
+          <app-icon name="map-pin" [size]="16" /> {{ locating() ? 'جاري التحديد...' : 'استخدم موقعي الحالي' }}
         </button>
       </div>
-      <label class="flex flex-col gap-1">
-        <span class="text-sm text-primary-700">خط العرض</span>
-        <input type="number" step="any" formControlName="latitude" dir="ltr" class="rounded-xl border border-secondary-300 bg-secondary-50 p-2.5 focus:ring-0 focus:border-primary-600" />
-      </label>
-      <label class="flex flex-col gap-1">
-        <span class="text-sm text-primary-700">خط الطول</span>
-        <input type="number" step="any" formControlName="longitude" dir="ltr" class="rounded-xl border border-secondary-300 bg-secondary-50 p-2.5 focus:ring-0 focus:border-primary-600" />
-      </label>
+      <app-text-field formControlName="latitude" type="number" dir="ltr" label="خط العرض" />
+      <app-text-field formControlName="longitude" type="number" dir="ltr" label="خط الطول" />
       @if (form.value.latitude && form.value.longitude) {
-        <div class="flex items-end">
-          <a target="_blank" rel="noopener" class="text-primary-700 underline pb-3"
+        <div class="flex items-end pb-3">
+          <a target="_blank" rel="noopener" class="text-[13px] font-bold text-primary-600 underline"
             [href]="'https://www.google.com/maps?q=' + form.value.latitude + ',' + form.value.longitude">عرض على الخريطة</a>
         </div>
       }
     </section>
   </div>
 
-  <div class="flex flex-col gap-6">
-    <section class="bg-white rounded-3xl shadow-custom p-6 flex flex-col gap-4">
-      <h2 class="text-xl font-bold text-primary-800">الصور</h2>
-      <div>
-        <p class="text-sm text-primary-700 mb-2">الشعار</p>
-        <img [src]="logoPreview() || (session.kitchen()?.profilePicture | media: 'assets/img/icons/Heart logo.png')" alt="" class="w-24 h-24 rounded-2xl object-cover bg-secondary-100 mb-2" />
-        <input #logo type="file" accept="image/*" (change)="onFile('logo', logo)" class="block w-full text-sm file:me-3 file:rounded-lg file:border-0 file:bg-primary-100 file:px-4 file:py-2 file:text-primary-800" />
+  <div class="flex flex-col gap-4">
+    <section [class]="card + ' flex flex-col gap-4 p-6'">
+      <h2 class="text-[16px] font-bold leading-6 text-ink-dash">الصور</h2>
+      <div class="flex items-center gap-4">
+        <img [src]="logoPreview() || (session.kitchen()?.profilePicture | media: 'assets/design/brand/heart-logo.svg')" alt="شعار المطبخ"
+          class="h-[88px] w-[88px] rounded-full bg-[#F7F4EA] object-cover shadow-[0_8px_28px_rgba(55,98,77,0.25)]" />
+        <div>
+          <p class="mb-1.5 text-[11px] font-medium text-[#7A9E8A]">الشعار</p>
+          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-[40px] bg-primary-50 px-4 py-2 text-[12px] font-bold text-primary-700 hover:bg-primary-100">
+            <app-icon name="photo" [size]="15" /> اختيار صورة
+            <input #logo type="file" accept="image/*" class="sr-only" (change)="onFile('logo', logo)" />
+          </label>
+        </div>
       </div>
       <div>
-        <p class="text-sm text-primary-700 mb-2">صورة الغلاف</p>
-        <img [src]="coverPreview() || (session.kitchen()?.coverImage | media)" alt="" class="w-full h-32 rounded-2xl object-cover bg-secondary-100 mb-2" />
-        <input #cover type="file" accept="image/*" (change)="onFile('cover', cover)" class="block w-full text-sm file:me-3 file:rounded-lg file:border-0 file:bg-primary-100 file:px-4 file:py-2 file:text-primary-800" />
+        <p class="mb-1.5 text-[11px] font-medium text-[#7A9E8A]">صورة الغلاف</p>
+        <img [src]="coverPreview() || (session.kitchen()?.coverImage | media)" alt="صورة الغلاف" class="mb-2 h-32 w-full rounded-[16px] bg-[#F7F4EA] object-cover" />
+        <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-[40px] bg-primary-50 px-4 py-2 text-[12px] font-bold text-primary-700 hover:bg-primary-100">
+          <app-icon name="photo" [size]="15" /> تغيير الغلاف
+          <input #cover type="file" accept="image/*" class="sr-only" (change)="onFile('cover', cover)" />
+        </label>
       </div>
     </section>
 
-    <section class="bg-white rounded-3xl shadow-custom p-6 flex flex-col gap-3" [formGroup]="passwordForm">
-      <h2 class="text-xl font-bold text-primary-800">تغيير كلمة المرور</h2>
-      <p class="text-xs text-primary-500">اتركها فارغة إذا لم ترغب في التغيير</p>
-      <input type="password" formControlName="password" placeholder="كلمة المرور الجديدة" autocomplete="new-password" class="rounded-xl border border-secondary-300 bg-secondary-50 p-2.5 focus:ring-0 focus:border-primary-600" />
-      @if (passwordForm.get('password')?.invalid && passwordForm.get('password')?.touched) {
-        <span class="text-xs text-red-600">8 أحرف على الأقل وتحتوي على حرف إنجليزي كبير وحرف صغير ورقم</span>
-      }
-      <input type="password" formControlName="confirm" placeholder="تأكيد كلمة المرور" autocomplete="new-password" class="rounded-xl border border-secondary-300 bg-secondary-50 p-2.5 focus:ring-0 focus:border-primary-600" />
-      @if (passwordForm.errors?.['mismatch'] && passwordForm.get('confirm')?.touched) {
-        <span class="text-xs text-red-600">كلمتا المرور غير متطابقتين</span>
-      }
+    <section [class]="card + ' flex flex-col gap-3 p-6'" [formGroup]="passwordForm">
+      <h2 class="text-[16px] font-bold leading-6 text-ink-dash">تغيير كلمة المرور</h2>
+      <p class="text-[11px] text-[#7A9E8A]">اتركها فارغة إذا لم ترغب في التغيير</p>
+      <app-password-field formControlName="password" label="كلمة المرور الجديدة" autocomplete="new-password" placeholder="••••••••"
+        [errorMessages]="{ pattern: '8 أحرف على الأقل وتحتوي على حرف إنجليزي كبير وحرف صغير ورقم' }" />
+      <app-password-field formControlName="confirm" label="تأكيد كلمة المرور" autocomplete="new-password" placeholder="••••••••"
+        [error]="passwordForm.errors?.['mismatch'] && passwordForm.get('confirm')?.touched ? 'كلمتا المرور غير متطابقتين' : null" />
     </section>
 
-    <button type="submit" [disabled]="saving()" class="w-full px-6 py-3 rounded-xl bg-primary-800 text-white font-bold disabled:opacity-50">
-      {{ saving() ? 'جاري الحفظ...' : 'حفظ التغييرات' }}
-    </button>
+    <button appBtn block type="submit" [loading]="saving()" class="!h-[45px] !rounded-xl !bg-ink-dash !text-[14px]">حفظ التغييرات</button>
   </div>
 </form>

@@ -7,13 +7,17 @@ import { Kitchen, Meal, MediaRef } from '../../../../../libs/models/api.models';
 import { MealsService, OrdersService } from '../../../../../libs/services/api/content.services';
 import { SessionService } from '../../../../../libs/services/session.service';
 import { NotifyService } from '../../../../../libs/ui/notify.service';
-import { EmptyStateComponent, LoaderComponent } from '../../../../../libs/ui/ui.components';
-import { ArTextPipe, MediaPipe, MinutesPipe, PricePipe, formatPrice } from '../../../../../libs/utils/format';
+import {
+  AvatarComponent, ButtonComponent, DsEmptyStateComponent, IconComponent, IconName, PillComponent, SkeletonComponent, TextareaFieldComponent,
+} from '../../../../../libs/ui/design';
+import { mediaUrl } from '../../../../../libs/utils/format';
+import { MEAL_FALLBACK_IMAGE } from '../../../../shared/components/meal-card/meal-card.component';
+import { durationText, mealName, mealPlace, priceText, servingsText } from '../../../../shared/components/meal-card/meal-format';
 
 @Component({
   selector: 'app-meal-details',
   standalone: true,
-  imports: [RouterLink, FormsModule, LoaderComponent, EmptyStateComponent, MediaPipe, ArTextPipe, MinutesPipe, PricePipe],
+  imports: [RouterLink, FormsModule, IconComponent, ButtonComponent, AvatarComponent, PillComponent, SkeletonComponent, DsEmptyStateComponent, TextareaFieldComponent],
   templateUrl: './meal-details.component.html',
 })
 export class MealDetailsComponent implements OnInit {
@@ -32,6 +36,7 @@ export class MealDetailsComponent implements OnInit {
   activeImage = signal<MediaRef | null>(null);
 
   quantity = signal(1);
+  readonly fallback = MEAL_FALLBACK_IMAGE;
   instructions = '';
 
   kitchen = computed<Kitchen | null>(() => {
@@ -43,7 +48,20 @@ export class MealDetailsComponent implements OnInit {
     const stock = this.meal()?.stock_quantity;
     return typeof stock === 'number' ? Math.max(stock, 0) : 500;
   });
-  total = computed(() => formatPrice((this.meal()?.price ?? 0) * this.quantity()));
+  total = computed(() => priceText((this.meal()?.price ?? 0) * this.quantity()));
+  name = computed(() => (this.meal() ? mealName(this.meal()!) : ''));
+  rows = computed<{ icon: IconName; label: string; text: string }[]>(() => {
+    const m = this.meal();
+    if (!m) return [];
+    return [
+      { icon: 'info-location' as IconName, label: 'مكان الاستلام', text: mealPlace(m) },
+      { icon: 'user' as IconName, label: 'عدد الأفراد', text: servingsText(m) },
+      { icon: 'clock' as IconName, label: 'مدة التحضير', text: durationText(m.prepartion_time) },
+      { icon: 'utensils' as IconName, label: 'المتاح', text: typeof m.stock_quantity === 'number' ? `${m.stock_quantity.toLocaleString('en-US')} وجبة` : '' },
+    ].filter(r => !!r.text);
+  });
+  kitchenAvatar = computed(() => (this.kitchen()?.profilePicture ? mediaUrl(this.kitchen()!.profilePicture) : null));
+  readonly priceText = priceText;
   available = computed(() => this.meal()?.is_available !== false && this.maxQuantity() > 0);
 
   ngOnInit(): void {
@@ -51,6 +69,15 @@ export class MealDetailsComponent implements OnInit {
       const id = params.get('id');
       if (id) this.load(id);
     });
+  }
+
+  imageUrl(img: MediaRef | null): string {
+    return img ? mediaUrl(img, MEAL_FALLBACK_IMAGE) : MEAL_FALLBACK_IMAGE;
+  }
+
+  kitchenName(): string {
+    const k = this.kitchen();
+    return k ? k.name_ar || k.name_en || '' : '';
   }
 
   private load(id: string): void {

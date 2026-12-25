@@ -1,51 +1,128 @@
-<div class="lg:px-20 md:px-8 px-4 font-tajawal">
-  <app-meetups-hero
-    [title]="'اجتمعنا على الخير... وامتدت أيدينا بالطعام'"
-    [p]="'شارك في تجمعات الإطعام الميدانية، وساعدنا في تحضير وتوزيع وجبات تحفظ الكرامة، معًا نبني روابط قوية'"
-    [btn]="'انضم للتجمع القادم'"
-    [anchor]="'meetups-list'"
-  ></app-meetups-hero>
-
-  <section id="meetups-list" class="scroll-mt-52 my-10">
-    <div class="flex justify-center mb-8">
-      <div class="inline-flex rounded-2xl bg-secondary-100 p-1" role="tablist">
-        <button type="button" role="tab" [attr.aria-selected]="tab() === 'upcoming'" (click)="setTab('upcoming')"
-          class="px-8 py-2 rounded-xl font-bold transition"
-          [class.bg-primary-800]="tab() === 'upcoming'" [class.text-white]="tab() === 'upcoming'" [class.text-primary-700]="tab() !== 'upcoming'">
-          القادمة
-        </button>
-        <button type="button" role="tab" [attr.aria-selected]="tab() === 'past'" (click)="setTab('past')"
-          class="px-8 py-2 rounded-xl font-bold transition"
-          [class.bg-primary-800]="tab() === 'past'" [class.text-white]="tab() === 'past'" [class.text-primary-700]="tab() !== 'past'">
-          السابقة
-        </button>
-      </div>
-    </div>
-
-    @if (loading()) {
-      <app-loader />
-    } @else {
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        @for (m of meetups(); track m._id) {
-          <app-meetup-card [meetup]="m" />
-        } @empty {
-          <div class="md:col-span-2 xl:col-span-3">
-            <app-empty-state icon="fa-calendar" [text]="tab() === 'upcoming' ? 'لا توجد تجمعات قادمة حالياً' : 'لا توجد تجمعات سابقة'" />
-          </div>
-        }
-      </div>
-      <app-pagination [pagination]="pagination()" (pageChange)="changePage($event)" />
-    }
+<div class="font-tajawal">
+  <!-- Hero -->
+  <section class="container-content px-[10px] pb-8 pt-8 text-center md:px-4 md:py-12 lg:px-[93px] lg:pb-0 lg:pt-[62px]">
+    <h1 class="text-[28.8px] font-bold leading-[43px] text-primary-600 md:text-[32px] md:leading-[48px] lg:text-[48px] lg:leading-[72px]">
+      "اجتمعنا على الخير... وامتدت أيدينا بالطعام"
+    </h1>
+    <p class="mx-auto pt-3 text-[18.4px] font-bold leading-[29px] text-ink md:text-[20px] md:leading-8 lg:max-w-[1034px] lg:pt-0 lg:text-[32px] lg:leading-[72px]">
+      شارك في تجمعات الإطعام الميدانية، وساعدنا في تحضير وتوزيع وجبات تحفظ الكرامة، معًا نبني روابط قوية
+    </p>
   </section>
 
-  @if (tab() === 'upcoming') {
-    <app-last-meetups></app-last-meetups>
-  }
+  <!-- Current gatherings -->
+  <section id="meetups-list" class="container-content scroll-mt-6 px-[10px] pb-[88px] pt-6 md:px-4 lg:px-0 lg:pt-[48px]" aria-label="التجمعات الحالية">
+    <!-- desktop heading: lines + title + labeled governorate select -->
+    <div class="hidden lg:block lg:px-2.5">
+      <app-section-heading title="التجمعات الحالية في" subtitle="شارك بالقرب منك" subtitleTone="green">
+        <app-select-field class="w-[288px]" look="labeled" caption="المحافظة" icon="location-sm" placeholder="جميع المحافظات"
+          [options]="govOptions()" [ngModel]="governorate()" (ngModelChange)="setGovernorate($event)" searchable />
+      </app-section-heading>
+    </div>
 
-  <app-meetups-hero
-    [title]="'تريد تنظيم تجمع؟'"
-    [p]="organizeText()"
-    [btn]="session.hasRole('campaignOwner', 'admin') ? 'ابدأ بتنظيم تجمع' : (session.isLoggedIn() ? '' : 'انضم إلينا')"
-    [link]="organizeLink()"
-  ></app-meetups-hero>
+    <!-- tablet / mobile heading -->
+    <div class="flex items-end justify-between gap-2 md:items-center md:gap-8 lg:hidden">
+      <div class="flex flex-col gap-[9px] md:flex-row md:items-end md:gap-4">
+        <div>
+          <p class="text-[13.6px] font-medium leading-5 text-primary-600 md:text-[16px] md:leading-6">شارك بالقرب منك</p>
+          <h2 id="current-title" class="pt-1 text-[24.8px] font-bold leading-[37px] text-ink md:text-[28px] md:leading-[42px]">التجمعات الحالية</h2>
+        </div>
+        <app-select-field class="gov-pill w-[168px] md:w-[200px]" look="labeled" placeholder="جميع المحافظات"
+          [options]="govOptions()" [ngModel]="governorate()" (ngModelChange)="setGovernorate($event)" searchable />
+      </div>
+      @if (upcoming().length > 1) {
+        <div class="flex shrink-0 items-center gap-1 md:gap-3" role="group" aria-label="التنقل بين التجمعات">
+          <button type="button" class="text-primary-700 transition disabled:opacity-40" aria-label="التجمع التالي" [disabled]="atEnd()" (click)="go(1)">
+            <app-icon name="carousel-next" [size]="44" class="md:hidden" /><app-icon name="carousel-next" [size]="48" class="max-md:hidden" />
+          </button>
+          <span class="min-w-10 text-center text-[13.6px] font-bold leading-5 text-primary-700 md:min-w-12 md:text-[16px] md:leading-6" dir="ltr" aria-live="polite">{{ slide() + 1 }} / {{ upcoming().length }}</span>
+          <button type="button" class="text-primary-700 transition disabled:opacity-40" aria-label="التجمع السابق" [disabled]="slide() === 0" (click)="go(-1)">
+            <app-icon name="carousel-prev" [size]="44" class="md:hidden [&_g]:!opacity-100" /><app-icon name="carousel-prev" [size]="48" class="max-md:hidden [&_g]:!opacity-100" />
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="relative pt-5 lg:pt-6">
+      @if (upcomingLoading()) {
+        <div class="flex gap-6 overflow-hidden px-[3px] pb-5 pt-1" aria-busy="true" aria-label="جاري تحميل التجمعات">
+          @for (i of [1, 2]; track i) {
+            <app-skeleton class="h-[551px] w-[min(346px,calc(100%-30px))] shrink-0 !rounded-3xl md:h-[433px] md:w-[608px] lg:w-[605px]" />
+          }
+        </div>
+      } @else if (upcomingError()) {
+        <app-ds-empty title="تعذر تحميل التجمعات" text="حدث خطأ أثناء تحميل التجمعات الحالية، حاول مرة أخرى.">
+          <button appBtn size="md" (click)="loadUpcoming()">إعادة المحاولة</button>
+        </app-ds-empty>
+      } @else if (!upcoming().length) {
+        <app-ds-empty title="لا توجد تجمعات حالية"
+          [text]="governorate() ? 'لا توجد تجمعات قادمة في ' + governorate() + ' حاليًا، جرّب محافظة أخرى.' : 'لا توجد تجمعات قادمة حاليًا، تابعنا لتعرف موعد التجمع القادم.'">
+          @if (governorate()) { <button appBtn="soft" size="md" (click)="setGovernorate('')">عرض جميع المحافظات</button> }
+        </app-ds-empty>
+      } @else {
+        @if (upcoming().length > 2) {
+          <!-- desktop side arrows (outside the 1240 content, like the frame) -->
+          <button type="button" class="absolute -right-[60px] top-1/2 z-10 hidden -translate-y-1/2 text-primary-700 transition disabled:opacity-40 xl:block"
+            aria-label="التجمع التالي" [disabled]="atEnd()" (click)="go(1)">
+            <app-icon name="carousel-next" [size]="48" />
+          </button>
+          <button type="button" class="absolute -left-[60px] top-1/2 z-10 hidden -translate-y-1/2 text-primary-700 transition disabled:opacity-40 xl:block"
+            aria-label="التجمع السابق" [disabled]="slide() === 0" (click)="go(-1)">
+            <app-icon name="carousel-prev" [size]="48" class="[&_g]:!opacity-100" />
+          </button>
+        }
+        <div #track dir="ltr" class="no-scrollbar flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth px-[3px] pb-5 pt-1" (scroll)="onTrackScroll()"
+          aria-label="قائمة التجمعات الحالية" tabindex="0">
+          @for (m of upcoming(); track m._id) {
+            <app-meetup-upcoming-card dir="rtl" class="w-[min(346px,calc(100%-30px))] shrink-0 snap-start md:w-[608px] lg:w-[605px]"
+              [meetup]="m" [busy]="reg.busyId() === m._id" [kitchen]="session.isKitchen()" (join)="join($event)" (leave)="leave($event)" />
+          }
+        </div>
+        @if (upcoming().length > 1) {
+          <div class="flex justify-center gap-1.5 pt-2 lg:hidden" dir="ltr" aria-hidden="true">
+            @for (m of upcoming(); track m._id; let i = $index) {
+              <span class="h-2 rounded-full transition-all" [class]="i === slide() ? 'w-6 bg-primary-700' : 'w-2 bg-primary-700/25'"></span>
+            }
+          </div>
+        }
+      }
+    </div>
+  </section>
+
+  <!-- Past gatherings -->
+  <section class="container-content px-[10px] pb-24 md:px-4 lg:px-0" aria-label="التجمعات السابقة">
+    <div class="hidden lg:block">
+      <app-section-heading title="التجمعات السابقة" subtitle="أثرٌ باقٍ تحكيه صور اللقاء وكلمات المتطوعين" />
+    </div>
+    <div class="lg:hidden">
+      <app-section-heading title="التجمعات السابقة" size="md" class="[&_h2]:md:text-[28px] [&_h2]:md:leading-[42px]" />
+      <p class="pt-2 text-center text-[16px] font-medium leading-6 text-primary-700 opacity-75">أثرٌ باقٍ تحكيه صور اللقاء وكلمات المتطوعين</p>
+    </div>
+    
+    <div class="pt-7">
+      @if (pastLoading()) {
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2" aria-busy="true">
+          @for (i of [1, 2]; track i) { <app-skeleton class="h-[720px] !rounded-2xl md:h-[566px] lg:h-[739px]" /> }
+        </div>
+      } @else if (pastError()) {
+        <app-ds-empty title="تعذر تحميل التجمعات السابقة" text="حاول مرة أخرى بعد قليل.">
+          <button appBtn size="md" (click)="loadPast(1)">إعادة المحاولة</button>
+        </app-ds-empty>
+      } @else if (!past().length) {
+        <app-ds-empty title="لا توجد تجمعات سابقة بعد" text="ستظهر هنا صور التجمعات المكتملة وآراء المتطوعين." />
+      } @else {
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+          @for (m of past(); track m._id) {
+            <app-meetup-past-card [meetup]="m" [reviews]="reviews()[m._id] ?? []" />
+          }
+        </div>
+        @if (pastHasMore()) {
+          <div class="flex justify-center pt-8">
+            <button appBtn="soft" size="md" class="min-w-[220px]" [loading]="pastMoreLoading()" (click)="loadPast(pastPage() + 1)">عرض المزيد</button>
+          </div>
+        }
+      }
+    </div>
+  </section>
+
+  <app-leave-meetup-dialog />
 </div>

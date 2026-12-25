@@ -1,8 +1,9 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
-import {
-  EmptyStateComponent, KitchenPortalService, LoaderComponent, NotifyService, ORDER_STATUS_LABELS, Order, OrderStatus,
-  PageHeaderComponent, Pagination, PaginationComponent,
-} from '../../../../libs';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { KitchenPortalService, NotifyService, ORDER_STATUS_LABELS, Order, OrderStatus, Pagination } from '../../../../libs';
+import { ButtonComponent } from '../../../../libs/ui/design/buttons/button.component';
+import { DsEmptyStateComponent, DsPaginationComponent } from '../../../../libs/ui/design/display/display.components';
+import { IconComponent } from '../../../../libs/ui/design/icons/icon.component';
+import { DASH_CARD, DashErrorComponent, DashFilterPillsComponent, DashPageHeadComponent, DashPill, DashSkeletonComponent } from '../../../shared/dash-ui.components';
 import { KitchenOrderCardComponent } from '../../components/kitchen-order-card.component';
 
 type Tab = OrderStatus | '';
@@ -10,30 +11,39 @@ type Tab = OrderStatus | '';
 @Component({
   selector: 'app-kitchen-orders',
   standalone: true,
-  imports: [LoaderComponent, EmptyStateComponent, PaginationComponent, PageHeaderComponent, KitchenOrderCardComponent],
+  imports: [KitchenOrderCardComponent, DashPageHeadComponent, DashFilterPillsComponent, DashSkeletonComponent, DashErrorComponent,
+    DsEmptyStateComponent, DsPaginationComponent, ButtonComponent, IconComponent],
   template: `
-    <app-page-header title="الطلبات" subtitle="تتحدث القائمة تلقائياً كل ٣٠ ثانية">
-      <button type="button" (click)="load()" class="px-4 py-2 rounded-xl border border-primary-700 text-primary-700"><i class="fas fa-rotate ms-1"></i> تحديث</button>
-    </app-page-header>
-    <div class="flex gap-2 overflow-x-auto pb-2 mb-4">
-      @for (t of tabs; track t.value) {
-        <button type="button" (click)="setTab(t.value)" class="px-4 py-2 rounded-xl border font-bold whitespace-nowrap"
-          [class.bg-primary-800]="tab() === t.value" [class.text-white]="tab() === t.value" [class.border-primary-800]="tab() === t.value"
-          [class.border-secondary-300]="tab() !== t.value" [class.text-primary-700]="tab() !== t.value" [class.bg-white]="tab() !== t.value">{{ t.label }}</button>
+    <dash-page-head title="الطلبات" subtitle="تتحدث القائمة تلقائياً كل 30 ثانية">
+      <button appBtn="outline" size="sm" shape="pill" class="!h-[39px] !text-[13px] !font-medium" type="button" (click)="load()" [loading]="loading() && !!orders().length">
+        <app-icon name="arrow-path" [size]="16" /> تحديث
+      </button>
+    </dash-page-head>
+
+    <div [class]="card + ' mt-5 px-5 py-4'">
+      <dash-filter-pills [options]="pills()" [value]="tab()" (changed)="setTab($any($event))" class="!flex-nowrap overflow-x-auto no-scrollbar" />
+    </div>
+
+    <div class="mt-5">
+      @if (loading() && !orders().length) {
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          @for (i of [1, 2, 3, 4]; track i) { <dash-skel class="h-64" /> }
+        </div>
+      } @else if (error() && !orders().length) {
+        <dash-error (retry)="load()" />
+      } @else if (!orders().length) {
+        <div [class]="card"><app-ds-empty title="لا توجد طلبات في هذه القائمة" text="جرّبوا حالة أخرى من الأعلى." /></div>
+      } @else {
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          @for (o of orders(); track o._id) {
+            <app-kitchen-order-card [order]="o" (updated)="onUpdated($event)" />
+          }
+        </div>
+        @if (pagination(); as p) {
+          <app-ds-pagination class="mt-6 block" [page]="p.page" [totalPages]="p.total_pages" (pageChange)="load($event)" />
+        }
       }
     </div>
-    @if (loading() && !orders().length) {
-      <app-loader />
-    } @else if (!orders().length) {
-      <app-empty-state icon="fa-bag-shopping" text="لا توجد طلبات في هذه القائمة" />
-    } @else {
-      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        @for (o of orders(); track o._id) {
-          <app-kitchen-order-card [order]="o" (updated)="onUpdated($event)" />
-        }
-      </div>
-      <app-pagination [pagination]="pagination()" (pageChange)="load($event)" />
-    }
   `,
 })
 export class KitchenOrdersComponent implements OnInit, OnDestroy {
@@ -46,6 +56,9 @@ export class KitchenOrdersComponent implements OnInit, OnDestroy {
     { value: '', label: 'الكل' },
   ];
 
+  readonly card = DASH_CARD;
+  pills = computed<DashPill[]>(() => this.tabs.map(t => ({ value: t.value, label: t.label })));
+  error = signal(false);
   tab = signal<Tab>('pending');
   orders = signal<Order[]>([]);
   pagination = signal<Pagination | null>(null);
@@ -70,10 +83,10 @@ export class KitchenOrdersComponent implements OnInit, OnDestroy {
 
   load(page = this.page, silent = false): void {
     this.page = page;
-    if (!silent) this.loading.set(true);
+    if (!silent) { this.loading.set(true); this.error.set(false); }
     this.portal.orders({ page, per_page: 10, status: this.tab() }).subscribe({
       next: res => { this.orders.set(res.items); this.pagination.set(res.pagination); this.loading.set(false); },
-      error: err => { if (!silent) this.notify.error(err); this.loading.set(false); },
+      error: err => { if (!silent) { this.notify.error(err); this.error.set(true); } this.loading.set(false); },
     });
   }
 

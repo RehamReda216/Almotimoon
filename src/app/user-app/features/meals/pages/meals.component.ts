@@ -1,104 +1,82 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
-import { Meal, Pagination } from '../../../../libs/models/api.models';
+import { Meal } from '../../../../libs/models/api.models';
 import { MealsService } from '../../../../libs/services/api/content.services';
 import { SessionService } from '../../../../libs/services/session.service';
-import { NotifyService } from '../../../../libs/ui/notify.service';
-import { EmptyStateComponent, LoaderComponent, PaginationComponent } from '../../../../libs/ui/ui.components';
+import { ButtonComponent, DsEmptyStateComponent, IconComponent, SkeletonComponent } from '../../../../libs/ui/design';
 import { MealCardComponent } from '../../../shared/components/meal-card/meal-card.component';
 
+/** /meals (Figma meals, meals-tablet, meals-mobile). */
 @Component({
   selector: 'app-meals-page',
   standalone: true,
-  imports: [MealCardComponent, FormsModule, RouterLink, LoaderComponent, EmptyStateComponent, PaginationComponent],
+  imports: [RouterLink, MealCardComponent, ButtonComponent, IconComponent, SkeletonComponent, DsEmptyStateComponent],
   templateUrl: './meals.component.html',
-  styleUrl: './meals.component.css',
 })
 export class MealsPageComponent implements OnInit {
-  private mealsService = inject(MealsService);
-  private notify = inject(NotifyService);
+  private mealsApi = inject(MealsService);
   private destroyRef = inject(DestroyRef);
   session = inject(SessionService);
 
   meals = signal<Meal[]>([]);
-  pagination = signal<Pagination | null>(null);
   loading = signal(true);
-  search = '';
-  category = signal<string | null>(null);
-  categories = signal<string[]>([]);
-  page = 1;
+  error = signal(false);
+  page = signal(0);
+  /** cards per slide: 6 desktop (3×2), 4 tablet (2×2), 1 mobile */
+  perView = signal(6);
 
-  private search$ = new Subject<string>();
+  pages = computed(() => {
+    const per = this.perView();
+    const list = this.meals();
+    const out: Meal[][] = [];
+    for (let i = 0; i < list.length; i += per) out.push(list.slice(i, i + per));
+    return out;
+  });
+  current = computed(() => this.pages()[Math.min(this.page(), Math.max(0, this.pages().length - 1))] ?? []);
 
-  infoData = [
-    {
-      id: 1,
-      headline: 'كيف تعمل المنصة؟',
-      img_url: 'assets/meals-page/location-img.png',
-      sentences: [
-        'اختر وجبة من مطعم أو مطبخ شريك',
-        'احجزها عبر المنصة وانتظر موافقة المطبخ',
-        'استلمها وادفع للمطعم مباشرة',
-        'وزّعها على من يحتاجها بكرامة',
-      ],
-    },
-    {
-      id: 2,
-      headline: 'أثر تبرعك',
-      img_url: 'assets/meals-page/volunteer-img.png',
-      sentences: [
-        '4 وجبات تُغني أُسرة عن الجوع',
-        'وجبة ساخنة تساعد طفلاً على الحياة',
-        'سقي ماء يحافظ على كرامة إنسان',
-        'إطعام أطفال يبنون مستقبل الغد',
-      ],
-    },
-  ];
+  readonly places = ['الاسكندرية- المنشية', 'الاسكندرية- سيدي جابر', 'المعادي', 'قرى الجيزة'];
+  readonly impact = ['4 وجبات تُغني أُسرة عن الجوع', 'وجبة ساخنة تساعد طفل عالحياة', 'سقي ماء يحافظ على كرامة إنسان', 'اطعام أطفال يبنوا مستقبل غد'];
 
   ngOnInit(): void {
-    this.search$
-      .pipe(debounceTime(400), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.load(1));
-    this.mealsService.categories().subscribe({ next: cats => this.categories.set(cats.slice(0, 24)), error: () => {} });
-    this.load(1);
+    const lg = window.matchMedia('(min-width: 1024px)');
+    const md = window.matchMedia('(min-width: 768px)');
+    const update = () => {
+      this.perView.set(lg.matches ? 6 : md.matches ? 4 : 1);
+      this.page.set(Math.min(this.page(), Math.max(0, this.pages().length - 1)));
+    };
+    update();
+    lg.addEventListener('change', update);
+    md.addEventListener('change', update);
+    this.destroyRef.onDestroy(() => {
+      lg.removeEventListener('change', update);
+      md.removeEventListener('change', update);
+    });
+    this.load();
   }
 
-  onSearch(value: string): void {
-    this.search$.next(value.trim());
-  }
-
-  selectCategory(cat: string | null): void {
-    this.category.set(this.category() === cat ? null : cat);
-    this.load(1);
-  }
-
-  load(page: number): void {
-    this.page = page;
+  load(): void {
     this.loading.set(true);
-    this.mealsService
-      .list({ page, per_page: 12, q: this.search.trim() || undefined, category: this.category() ?? undefined })
-      .subscribe({
-        next: res => {
-          this.meals.set(res.items);
-          this.pagination.set(res.pagination);
-          this.loading.set(false);
-        },
-        error: err => {
-          this.loading.set(false);
-          this.notify.error(err);
-        },
-      });
+    this.error.set(false);
+    this.mealsApi.list({ page: 1, limit: 60 }).subscribe({
+      next: res => {
+        this.meals.set(res.items);
+        this.page.set(0);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.error.set(true);
+      },
+    });
   }
 
-  changePage(page: number): void {
-    this.load(page);
-    document.getElementById('meals-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  go(delta: number): void {
+    const n = this.pages().length;
+    if (n < 2) return;
+    this.page.set((this.page() + delta + n) % n);
   }
 
-  scrollToGrid(): void {
-    document.getElementById('meals-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  scrollToMeals(): void {
+    document.getElementById('meals-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }

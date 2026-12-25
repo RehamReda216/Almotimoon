@@ -1,32 +1,33 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AdminService, LoaderComponent, MetadataService, NotifyService, PageHeaderComponent } from '../../../../libs';
+import { AdminService, MetadataService, NotifyService } from '../../../../libs';
+import { ButtonComponent } from '../../../../libs/ui/design/buttons/button.component';
+import { TextFieldComponent } from '../../../../libs/ui/design/forms/text-field.component';
+import { IconComponent } from '../../../../libs/ui/design/icons/icon.component';
+import { DASH_CARD, DashPageHeadComponent } from '../../../shared/dash-ui.components';
 
 @Component({
   selector: 'app-admin-settings',
   standalone: true,
-  imports: [ReactiveFormsModule, LoaderComponent, PageHeaderComponent],
+  imports: [ReactiveFormsModule, ButtonComponent, TextFieldComponent, IconComponent, DashPageHeadComponent],
   template: `
-    <app-page-header title="إعدادات الصفحة الرئيسية" subtitle="الأرقام المعروضة في قسم الإحصائيات" />
-    <div class="bg-white rounded-3xl shadow-custom p-6 max-w-3xl">
-      <p class="mb-6 rounded-xl bg-secondary-100 text-primary-800 px-4 py-3 text-sm">
-        <i class="fas fa-circle-info ms-1"></i> هذه الأرقام تظهر في الصفحة الرئيسية وتزيد تلقائياً مع النشاط
+    <dash-page-head title="إعدادات الصفحة الرئيسية" subtitle="الأرقام المعروضة في قسم الإحصائيات" />
+    <div [class]="card + ' mt-5 max-w-3xl p-6 md:p-8'">
+      <p class="mb-6 flex items-center gap-2 rounded-[14px] bg-primary-50 px-4 py-3 text-[13px] text-primary-700">
+        <app-icon name="information-circle" [size]="18" /> هذه الأرقام تظهر في الصفحة الرئيسية وتزيد تلقائياً مع النشاط
       </p>
       @if (loading()) {
-        <app-loader />
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">@for (i of [1, 2, 3, 4]; track i) { <div class="h-[74px] animate-pulse rounded-[14px] bg-[#F7F4EA]"></div> }</div>
+      } @else if (error()) {
+        <p class="rounded-[14px] bg-[#FEF2F2] px-4 py-3 text-[13px] text-[#A44A45]">تعذّر تحميل الأرقام.
+          <button type="button" class="font-bold underline" (click)="ngOnInit()">إعادة المحاولة</button></p>
       } @else {
-        <form [formGroup]="form" (ngSubmit)="save()" class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <form [formGroup]="form" (ngSubmit)="save()" class="grid grid-cols-1 gap-5 sm:grid-cols-2">
           @for (f of fields; track f.key) {
-            <label class="flex flex-col gap-2">
-              <span class="text-primary-700 font-medium">{{ f.label }}</span>
-              <input type="number" min="0" step="1" [formControlName]="f.key"
-                class="rounded-xl border border-secondary-300 bg-secondary-50 p-3 focus:border-primary-600 focus:ring-0" />
-            </label>
+            <app-text-field type="number" [formControlName]="f.key" [label]="f.label" />
           }
-          <div class="sm:col-span-2 flex justify-end">
-            <button type="submit" [disabled]="form.invalid || saving()" class="px-8 py-3 rounded-xl bg-primary-800 text-white font-bold disabled:opacity-50">
-              {{ saving() ? 'جاري الحفظ...' : 'حفظ' }}
-            </button>
+          <div class="flex justify-end sm:col-span-2">
+            <button appBtn size="md" shape="pill" type="submit" [disabled]="form.invalid" [loading]="saving()" class="!px-8 !bg-ink-dash !text-[14px]">حفظ</button>
           </div>
         </form>
       }
@@ -46,7 +47,9 @@ export class AdminSettingsComponent implements OnInit {
     { key: 'meetups_count', label: 'عدد التجمعات' },
   ] as const;
 
+  readonly card = DASH_CARD;
   loading = signal(true);
+  error = signal(false);
   saving = signal(false);
 
   form = this.fb.nonNullable.group({
@@ -57,6 +60,8 @@ export class AdminSettingsComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.loading.set(true);
+    this.error.set(false);
     this.metadata.get().subscribe({
       next: m => {
         this.form.patchValue({
@@ -65,7 +70,7 @@ export class AdminSettingsComponent implements OnInit {
         });
         this.loading.set(false);
       },
-      error: err => { this.notify.error(err); this.loading.set(false); },
+      error: err => { this.notify.error(err); this.error.set(true); this.loading.set(false); },
     });
   }
 

@@ -1,64 +1,59 @@
-<app-page-header title="المستخدمون" subtitle="إدارة الأدوار ومراجعة وثائق التحقق" />
+<dash-page-head title="المستخدمون والصلاحيات" subtitle="إدارة الأدوار ومراجعة وثائق التحقق">
+  <dash-export-menu [disabled]="!users().length" (export)="export($event)" />
+</dash-page-head>
 
-<div class="bg-white rounded-3xl shadow-custom p-4 md:p-6">
-  <div class="flex flex-col md:flex-row gap-3 mb-4">
-    <div class="relative flex-1">
-      <i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-primary-400"></i>
-      <input type="search" placeholder="ابحث بالاسم أو البريد الإلكتروني" (input)="onSearch($any($event.target).value)"
-        class="w-full rounded-xl border border-secondary-300 bg-secondary-50 pr-10 pl-3 py-2.5 focus:border-primary-600 focus:ring-0" />
-    </div>
-    <select [(ngModel)]="role" (ngModelChange)="onRoleFilter()"
-      class="rounded-xl border border-secondary-300 bg-secondary-50 py-2.5 md:w-56 focus:border-primary-600 focus:ring-0">
-      <option value="">كل الأدوار</option>
-      @for (r of roles; track r) { <option [value]="r">{{ roleLabels[r] }}</option> }
-    </select>
-  </div>
+<div [class]="card + ' mt-5 px-5 py-4'">
+  <dash-search placeholder="ابحث بالاسم أو البريد الإلكتروني..." (search)="onSearch($event)" />
+  <dash-filter-pills class="pt-4" [options]="pills" [value]="role" (changed)="role = $any($event); onRoleFilter()" />
+</div>
 
+<div [class]="card + ' mt-5 overflow-hidden'">
   @if (loading()) {
-    <app-loader />
+    <div class="space-y-2 p-5">@for (i of [1, 2, 3, 4, 5]; track i) { <div class="h-11 animate-pulse rounded-xl bg-[#F7F4EA]"></div> }</div>
+  } @else if (error()) {
+    <dash-error class="m-5" (retry)="load()" />
   } @else if (!users().length) {
-    <app-empty-state icon="fa-users" text="لا يوجد مستخدمون مطابقون" />
+    <app-ds-empty title="لا يوجد مستخدمون مطابقون" />
   } @else {
     <div class="overflow-x-auto">
-      <table class="w-full min-w-[900px] text-right text-sm">
-        <thead class="text-primary-600 border-b border-secondary-200">
+      <table class="w-full min-w-[920px] text-right text-[13px]">
+        <thead class="bg-[#FAF9F4] text-[11px] font-bold text-[#7A9E8A]">
           <tr>
-            <th class="py-3 px-2">الاسم</th>
-            <th class="py-3 px-2">البريد</th>
-            <th class="py-3 px-2">الهاتف</th>
-            <th class="py-3 px-2">الدور</th>
-            <th class="py-3 px-2">علامات الثقة</th>
-            <th class="py-3 px-2">طريقة الدخول</th>
-            <th class="py-3 px-2">تاريخ الانضمام</th>
-            <th class="py-3 px-2"></th>
+            <th class="px-4 py-3">الاسم</th>
+            <th class="px-4 py-3">البريد</th>
+            <th class="px-4 py-3">الهاتف</th>
+            <th class="px-4 py-3">الدور</th>
+            <th class="px-4 py-3">علامات الثقة</th>
+            <th class="px-4 py-3">طريقة الدخول</th>
+            <th class="px-4 py-3">تاريخ الانضمام</th>
+            <th class="px-4 py-3"><span class="sr-only">إجراءات</span></th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-secondary-100">
+        <tbody class="divide-y divide-[rgba(55,98,77,0.09)]">
           @for (u of users(); track u._id) {
-            <tr class="hover:bg-secondary-50">
-              <td class="py-3 px-2">
-                <button type="button" class="flex items-center gap-2 font-bold text-primary-800 hover:underline" (click)="openDetails(u)">
-                  <img [src]="u.profilePicture | media: 'assets/img/icons/Heart logo.png'" alt="" class="w-8 h-8 rounded-full object-cover bg-secondary-100" />
+            <tr class="transition hover:bg-[#FAF9F4]">
+              <td class="px-4 py-3">
+                <button type="button" class="flex items-center gap-2 font-bold text-ink-dash hover:underline" (click)="openDetails(u)">
+                  <dash-avatar [name]="u.name" [src]="picture(u.profilePicture)" [size]="32" radius="12px" />
                   {{ u.name }}
-                  @if (isSelf(u)) { <span class="text-xs text-primary-500">(أنت)</span> }
+                  @if (isSelf(u)) { <span class="text-[11px] font-normal text-[#7A9E8A]">(أنت)</span> }
                 </button>
               </td>
-              <td class="py-3 px-2 text-primary-700" dir="ltr">{{ u.email }}</td>
-              <td class="py-3 px-2 text-primary-700" dir="ltr">{{ u.phone_number || '—' }}</td>
-              <td class="py-3 px-2">
-                <select #sel [value]="u.role" (change)="changeRole(u, sel)" [disabled]="isSelf(u) || busyId() === u._id"
-                  class="rounded-lg border border-secondary-300 bg-white py-1.5 text-sm focus:border-primary-600 focus:ring-0 disabled:opacity-60">
+              <td class="px-4 py-3 text-primary-700" dir="ltr">{{ u.email }}</td>
+              <td class="px-4 py-3 text-primary-700" dir="ltr">{{ u.phone_number || '—' }}</td>
+              <td class="px-4 py-3">
+                <select #sel [value]="u.role" (change)="changeRole(u, sel)" [disabled]="isSelf(u) || busyId() === u._id" [attr.aria-label]="'دور ' + u.name"
+                  class="h-8 min-w-[136px] rounded-[40px] border-[1.33px] border-[rgba(55,98,77,0.09)] bg-white py-0 pl-8 pr-3 text-[12px] font-medium text-primary-700 focus:border-primary-300 focus:ring-[3px] focus:ring-primary-100 disabled:opacity-60">
                   @for (r of roles; track r) { <option [value]="r" [selected]="r === u.role">{{ roleLabels[r] }}</option> }
                 </select>
               </td>
-              <td class="py-3 px-2">{{ u.trustMarks }} / {{ trustTarget }}</td>
-              <td class="py-3 px-2">{{ providerLabels[u.provider] || u.provider }}</td>
-              <td class="py-3 px-2 whitespace-nowrap">{{ u.createdAt | arDate }}</td>
-              <td class="py-3 px-2 whitespace-nowrap">
+              <td class="px-4 py-3">{{ u.trustMarks }} / {{ trustTarget }}</td>
+              <td class="px-4 py-3">{{ providerLabels[u.provider] || u.provider }}</td>
+              <td class="whitespace-nowrap px-4 py-3 text-[#7A9E8A]">{{ u.createdAt | arDateFmt: 'gregorian' }}</td>
+              <td class="whitespace-nowrap px-4 py-3">
                 @if (u.role === 'normal') {
-                  <button type="button" (click)="addTrust(u)" [disabled]="busyId() === u._id"
-                    class="px-3 py-1.5 rounded-lg border border-primary-700 text-primary-700 hover:bg-primary-50 disabled:opacity-50">
-                    <i class="fas fa-award ms-1"></i> علامة ثقة
+                  <button appBtn="soft" size="xs" shape="pill" type="button" (click)="addTrust(u)" [disabled]="busyId() === u._id">
+                    <app-icon name="star" [size]="12" /> علامة ثقة
                   </button>
                 }
               </td>
@@ -67,43 +62,48 @@
         </tbody>
       </table>
     </div>
-    <app-pagination [pagination]="pagination()" (pageChange)="load($event)" />
   }
 </div>
+@if (pagination(); as p) {
+  <app-ds-pagination class="mt-6 block" [page]="p.page" [totalPages]="p.total_pages" (pageChange)="load($event)" />
+}
 
-<app-modal [open]="!!details()" title="بيانات المستخدم" size="lg" (closed)="details.set(null)">
+<app-dialog [open]="!!details()" (openChange)="!$event && details.set(null)" title="بيانات المستخدم" size="lg">
   @if (details(); as d) {
-    <div class="flex flex-col sm:flex-row gap-6 items-start">
-      <img [src]="d.profilePicture | media: 'assets/img/icons/Heart logo.png'" alt="" class="w-28 h-28 rounded-full object-cover bg-secondary-100 border-4 border-white shadow" />
-      <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 flex-1 text-primary-800">
-        <div><dt class="text-xs text-primary-500">الاسم</dt><dd class="font-bold">{{ d.name }}</dd></div>
-        <div><dt class="text-xs text-primary-500">الدور</dt><dd><app-badge [text]="roleLabels[d.role]" /></dd></div>
-        <div><dt class="text-xs text-primary-500">البريد</dt><dd dir="ltr" class="text-right">{{ d.email }}</dd></div>
-        <div><dt class="text-xs text-primary-500">الهاتف</dt><dd dir="ltr" class="text-right">{{ d.phone_number || '—' }}</dd></div>
-        <div><dt class="text-xs text-primary-500">العنوان</dt><dd>{{ d.address || '—' }}</dd></div>
-        <div><dt class="text-xs text-primary-500">المدينة</dt><dd>{{ d.location?.city || '—' }}</dd></div>
-        <div><dt class="text-xs text-primary-500">علامات الثقة</dt><dd>{{ d.trustMarks }} / {{ trustTarget }}</dd></div>
-        <div><dt class="text-xs text-primary-500">تاريخ الانضمام</dt><dd>{{ d.createdAt | arDate }}</dd></div>
-        <div><dt class="text-xs text-primary-500">التجمعات المسجل بها</dt><dd>{{ d.registeredMeetups?.length ?? 0 }}</dd></div>
+    <div class="flex flex-col items-start gap-5 sm:flex-row">
+      <dash-avatar [name]="d.name" [src]="picture(d.profilePicture)" [size]="96" class="shadow-[0_8px_28px_rgba(55,98,77,0.25)]" />
+      <dl class="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2">
+        @for (row of [
+          { k: 'الاسم', v: d.name }, { k: 'الدور', v: roleLabels[d.role] }, { k: 'البريد', v: d.email }, { k: 'الهاتف', v: d.phone_number || '—' },
+          { k: 'العنوان', v: d.address || '—' }, { k: 'المدينة', v: d.location?.city || '—' }, { k: 'علامات الثقة', v: d.trustMarks + ' / ' + trustTarget },
+          { k: 'التجمعات المسجل بها', v: '' + (d.registeredMeetups?.length ?? 0) }
+        ]; track row.k) {
+          <div class="rounded-[16px] border-[0.67px] border-[rgba(55,98,77,0.09)] bg-[#FAF9F4] px-3 py-2.5">
+            <dt class="text-[11px] font-medium text-[#7A9E8A]">{{ row.k }}</dt><dd class="break-words text-[13px] font-bold text-ink-dash">{{ row.v }}</dd>
+          </div>
+        }
+        <div class="rounded-[16px] border-[0.67px] border-[rgba(55,98,77,0.09)] bg-[#FAF9F4] px-3 py-2.5">
+          <dt class="text-[11px] font-medium text-[#7A9E8A]">تاريخ الانضمام</dt><dd class="text-[13px] font-bold text-ink-dash">{{ d.createdAt | arDateFmt: 'gregorian' }}</dd>
+        </div>
       </dl>
     </div>
-    <h3 class="font-bold text-primary-800 mt-6 mb-2">وثائق التحقق من الهوية</h3>
+    <h3 class="mb-2 mt-6 text-[13px] font-extrabold text-ink-dash">وثائق التحقق من الهوية</h3>
     @if (detailsLoading()) {
-      <app-loader size="sm" />
+      <div class="h-28 w-40 animate-pulse rounded-[14px] bg-[#F7F4EA]"></div>
     } @else if (d.ID_document?.length) {
       <div class="flex flex-wrap gap-3">
         @for (doc of d.ID_document; track $index) {
-          <a [href]="doc | media" target="_blank" rel="noopener" class="block rounded-xl border border-secondary-200 overflow-hidden hover:ring-2 hover:ring-primary-400">
+          <a [href]="doc | media" target="_blank" rel="noopener" class="block overflow-hidden rounded-[14px] border-[0.67px] border-[rgba(55,98,77,0.09)] hover:ring-2 hover:ring-primary-300">
             @if (!doc.type || doc.type === 'image') {
-              <img [src]="doc | media" alt="وثيقة" class="w-40 h-28 object-cover" />
+              <img [src]="doc | media" alt="وثيقة" class="h-28 w-40 object-cover" />
             } @else {
-              <span class="flex items-center gap-2 px-4 py-3 text-primary-700"><i class="fas fa-file"></i> وثيقة {{ $index + 1 }}</span>
+              <span class="flex items-center gap-2 px-4 py-3 text-[13px] text-primary-700"><app-icon name="document" [size]="16" /> وثيقة {{ $index + 1 }}</span>
             }
           </a>
         }
       </div>
     } @else {
-      <p class="text-primary-600 text-sm">لم يرفع المستخدم أي وثائق بعد.</p>
+      <p class="text-[13px] text-[#7A9E8A]">لم يرفع المستخدم أي وثائق بعد.</p>
     }
   }
-</app-modal>
+</app-dialog>

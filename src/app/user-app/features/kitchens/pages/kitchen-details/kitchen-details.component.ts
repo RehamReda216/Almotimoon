@@ -7,13 +7,17 @@ import { Kitchen, Meal } from '../../../../../libs/models/api.models';
 import { KitchensService, OrdersService } from '../../../../../libs/services/api/content.services';
 import { SessionService } from '../../../../../libs/services/session.service';
 import { NotifyService } from '../../../../../libs/ui/notify.service';
-import { EmptyStateComponent, LoaderComponent } from '../../../../../libs/ui/ui.components';
-import { ArNumberPipe, ArTextPipe, FirstImagePipe, MediaPipe, MinutesPipe, PricePipe, formatPrice } from '../../../../../libs/utils/format';
+import {
+  AvatarComponent, ButtonComponent, DsEmptyStateComponent, IconComponent, SkeletonComponent, TextareaFieldComponent,
+} from '../../../../../libs/ui/design';
+import { ar, firstImage, mediaUrl } from '../../../../../libs/utils/format';
+import { MEAL_FALLBACK_IMAGE } from '../../../../shared/components/meal-card/meal-card.component';
+import { prepText, priceText, servingsText } from '../../../../shared/components/meal-card/meal-format';
 
 @Component({
   selector: 'app-kitchen-details',
   standalone: true,
-  imports: [RouterLink, FormsModule, LoaderComponent, EmptyStateComponent, MediaPipe, FirstImagePipe, ArTextPipe, ArNumberPipe, MinutesPipe, PricePipe],
+  imports: [RouterLink, FormsModule, IconComponent, ButtonComponent, AvatarComponent, SkeletonComponent, DsEmptyStateComponent, TextareaFieldComponent],
   templateUrl: './kitchen-details.component.html',
 })
 export class KitchenDetailsComponent implements OnInit {
@@ -41,7 +45,29 @@ export class KitchenDetailsComponent implements OnInit {
       .map(m => ({ meal: m, quantity: cart[m._id], subtotal: (m.price || 0) * cart[m._id] }));
   });
   totalItems = computed(() => this.cartLines().reduce((s, l) => s + l.quantity, 0));
-  total = computed(() => formatPrice(this.cartLines().reduce((s, l) => s + l.subtotal, 0)));
+  total = computed(() => priceText(this.cartLines().reduce((s, l) => s + l.subtotal, 0)));
+  readonly priceText = priceText;
+  readonly servingsText = servingsText;
+  readonly prepText = prepText;
+
+  name(x: { name_ar?: string; name_en?: string } | null | undefined): string {
+    return x ? ar(x.name_ar, x.name_en) : '';
+  }
+  mealImage(m: Meal): string {
+    return firstImage(m.attachments, MEAL_FALLBACK_IMAGE);
+  }
+  media(ref: Kitchen['coverImage']): string | null {
+    return ref?.url ? mediaUrl(ref) : null;
+  }
+  place(k: Kitchen): string {
+    return [k.location?.address, k.location?.city].filter(Boolean).join(' - ');
+  }
+  mapsUrl(k: Kitchen): string {
+    const l = k.location;
+    if (l?.latitude != null && l?.longitude != null) return `https://www.google.com/maps/search/?api=1&query=${l.latitude},${l.longitude}`;
+    const text = [l?.address, l?.city, l?.country].filter(Boolean).join(', ');
+    return text ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}` : '';
+  }
 
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
@@ -54,7 +80,7 @@ export class KitchenDetailsComponent implements OnInit {
     this.loading.set(true);
     this.notFound.set(false);
     this.cart.set({});
-    forkJoin({ kitchen: this.kitchensService.get(id), meals: this.kitchensService.meals(id, { per_page: 50 }) }).subscribe({
+    forkJoin({ kitchen: this.kitchensService.get(id), meals: this.kitchensService.meals(id, { limit: 50 }) }).subscribe({
       next: ({ kitchen, meals }) => {
         this.kitchen.set(kitchen);
         this.meals.set(meals.items);

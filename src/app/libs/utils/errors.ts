@@ -5,8 +5,32 @@ export interface AppError {
   status: number;
   message: string;      // Arabic, safe to show
   serverMessage: string; // original backend message (English)
-  code?: string;
+  /** Machine code from `data.code` (AS BUILT contract), e.g. INVALID_CODE, EMAIL_NOT_VERIFIED. */
+  code?: ApiErrorCode | string;
+  /** Extra fields sent with the code: attempts_left, resend_in, email. */
+  data?: { code?: string; attempts_left?: number; resend_in?: number; email?: string; [key: string]: unknown };
 }
+
+export type ApiErrorCode =
+  | 'INVALID_CODE'
+  | 'CODE_EXPIRED'
+  | 'TOO_MANY_ATTEMPTS'
+  | 'RESEND_COOLDOWN'
+  | 'INVALID_RESET_TOKEN'
+  | 'EMAIL_NOT_VERIFIED'
+  | 'ACCOUNT_SUSPENDED';
+
+/** Arabic messages for `data.code`. */
+export const ERROR_CODE_MESSAGES: Record<ApiErrorCode, (d: AppError['data']) => string> = {
+  INVALID_CODE: d =>
+    d?.attempts_left !== undefined ? `رمز التحقق غير صحيح، متبقي ${d.attempts_left} محاولات` : 'رمز التحقق غير صحيح',
+  CODE_EXPIRED: () => 'انتهت صلاحية رمز التحقق، اطلب رمزًا جديدًا',
+  TOO_MANY_ATTEMPTS: () => 'محاولات كثيرة، اطلب رمزًا جديدًا',
+  RESEND_COOLDOWN: d => (d?.resend_in ? `يمكنك إعادة الإرسال بعد ${d.resend_in} ثانية` : 'انتظر قليلًا قبل إعادة الإرسال'),
+  INVALID_RESET_TOKEN: () => 'رابط إعادة التعيين غير صالح أو انتهت صلاحيته، ابدأ من جديد',
+  EMAIL_NOT_VERIFIED: () => 'يجب تأكيد بريدك الإلكتروني أولاً، أرسلنا لك رمزًا جديدًا',
+  ACCOUNT_SUSPENDED: () => 'تم إيقاف هذا الحساب، يرجى التواصل مع الإدارة',
+};
 
 /** Backend messages (English) → Arabic. Matched by "starts with", case-insensitive. */
 const MESSAGE_MAP: [string, string][] = [
@@ -16,8 +40,8 @@ const MESSAGE_MAP: [string, string][] = [
   ['This account uses', 'هذا الحساب مسجل عبر جوجل/فيسبوك، استخدم نفس طريقة الدخول'],
   ['Kitchen account is deactivated', 'تم إيقاف حساب المطبخ، يرجى التواصل مع الإدارة'],
   ['Reset link is invalid or has expired', 'رابط إعادة التعيين غير صالح أو انتهت صلاحيته'],
-  ['Password must', 'كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف كبير وحرف صغير ورقم'],
-  ['Invalid password format', 'كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف كبير وحرف صغير ورقم'],
+  ['Password must', 'كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على رقم ورمز خاص'],
+  ['Invalid password format', 'كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على رقم ورمز خاص'],
   ['User already registered for this meetup', 'أنت مسجل بالفعل في هذا التجمع'],
   ['Meetup is full or you are already registered', 'التجمع مكتمل أو أنك مسجل بالفعل'],
   ['This meetup is already full', 'اكتمل عدد المتطوعين في هذا التجمع'],
@@ -69,11 +93,15 @@ export function toAppError(error: unknown): AppError {
     const body = error.error;
     const serverMessage = typeof body === 'string' ? body : body?.message ?? '';
     const status = navigator.onLine ? error.status : 0;
+    const data = body && typeof body === 'object' && body.data && typeof body.data === 'object' ? body.data : undefined;
+    const code: string | undefined = data?.code ?? body?.code;
+    const byCode = code && code in ERROR_CODE_MESSAGES ? ERROR_CODE_MESSAGES[code as ApiErrorCode](data) : null;
     return {
       status,
       serverMessage,
-      code: body?.code,
-      message: translateServerMessage(serverMessage) ?? STATUS_MAP[status] ?? 'حدث خطأ غير متوقع، حاول مرة أخرى',
+      code,
+      data,
+      message: byCode ?? translateServerMessage(serverMessage) ?? STATUS_MAP[status] ?? 'حدث خطأ غير متوقع، حاول مرة أخرى',
     };
   }
   return { status: -1, serverMessage: String(error), message: 'حدث خطأ غير متوقع، حاول مرة أخرى' };
