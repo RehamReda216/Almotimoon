@@ -33,6 +33,15 @@ export interface Tokens {
   refreshToken: string;
 }
 
+export interface OrderStats {
+  total_orders: number;
+  completed_orders: number;
+  active_orders: number;
+  cancelled_orders: number;
+  meals_delivered: number;
+  by_status: Partial<Record<OrderStatus, number>>;
+}
+
 export interface MediaRef {
   _id?: string;
   mediaId?: string | null;

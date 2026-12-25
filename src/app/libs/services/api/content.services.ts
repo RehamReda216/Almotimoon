@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  Attendee, Blog, Kitchen, Meal, Meetup, Metadata, Order, OrderStatus, PageQuery, Paged,
+  Attendee, Blog, Kitchen, Meal, Meetup, Metadata, Order, OrderStats, OrderStatus, PageQuery, Paged,
 } from '../../models/api.models';
 import { ApiClient, toFormData } from './api-client.service';
 
@@ -49,6 +49,8 @@ export class KitchensService {
 }
 
 export interface MeetupPayload {
+  /** update only: ids of existing attachments to keep (others are deleted) */
+  keep_attachments?: string[];
   title_ar: string;
   title_en?: string;
   description_ar?: string;
@@ -105,6 +107,8 @@ export class MeetupsService {
 }
 
 export interface BlogPayload {
+  /** update only: ids of existing attachments to keep (others are deleted) */
+  keep_attachments?: string[];
   title_ar: string;
   title_en: string;
   content_ar: string;
@@ -153,6 +157,10 @@ export class OrdersService {
   private api = inject(ApiClient);
   create(payload: CreateOrderPayload): Observable<Order> {
     return this.api.post<Order>('/orders', payload);
+  }
+  /** Exact totals for the signed-in volunteer (all orders, not one page). */
+  stats(): Observable<OrderStats> {
+    return this.api.get<OrderStats>('/orders/stats');
   }
   /** query: page, per_page, status */
   mine(query?: PageQuery): Observable<Paged<Order>> {

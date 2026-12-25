@@ -154,10 +154,10 @@ export class ProfileComponent implements OnInit {
   }
 
   loadOrderStats(): void {
-    this.ordersApi.mine({ status: 'completed', per_page: 100 }).subscribe({
-      next: res => {
-        this.completedOrdersCount.set(res.pagination?.total ?? res.items.length);
-        this.mealsDelivered.set(res.items.reduce((sum, o) => sum + o.items.reduce((s, i) => s + i.quantity, 0), 0));
+    this.ordersApi.stats().subscribe({
+      next: stats => {
+        this.completedOrdersCount.set(stats.completed_orders);
+        this.mealsDelivered.set(stats.meals_delivered);
       },
       error: () => undefined,
     });

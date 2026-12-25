@@ -6,12 +6,13 @@ import { Blog } from '../../../../libs/models/api.models';
 import { BlogPayload, BlogsService } from '../../../../libs/services/api/content.services';
 import { NotifyService } from '../../../../libs/ui/notify.service';
 import { LoaderComponent } from '../../../../libs/ui/ui.components';
+import { AttachmentChanges, AttachmentsEditorComponent } from '../../../../libs/ui/attachments-editor.component';
 import { FORMAT_PIPES } from '../../../../libs/utils/format';
 
 @Component({
   selector: 'app-blog-form',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, LoaderComponent, ...FORMAT_PIPES],
+  imports: [ReactiveFormsModule, RouterLink, LoaderComponent, AttachmentsEditorComponent, ...FORMAT_PIPES],
   templateUrl: './blog-form.component.html',
 })
 export class BlogFormComponent implements OnInit, OnDestroy {
@@ -28,7 +29,7 @@ export class BlogFormComponent implements OnInit, OnDestroy {
   existing = signal<Blog | null>(null);
   thumbnail: File | null = null;
   thumbnailPreview = signal<string | null>(null);
-  attachments = signal<File[]>([]);
+  media: AttachmentChanges = { keepIds: [], files: [], dirty: false };
   categories = signal<string[]>([]);
 
   form = this.fb.nonNullable.group({
@@ -111,11 +112,6 @@ export class BlogFormComponent implements OnInit, OnDestroy {
     this.thumbnailPreview.set(URL.createObjectURL(file));
   }
 
-  onAttachments(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.attachments.set(Array.from(input.files ?? []).slice(0, 10));
-  }
-
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -140,8 +136,9 @@ export class BlogFormComponent implements OnInit, OnDestroy {
     if (v.link.trim()) payload.link = v.link.trim();
 
     this.saving.set(true);
-    const files = { thumbnail: this.thumbnail, attachments: this.attachments() };
+    const files = { thumbnail: this.thumbnail, attachments: this.media.files };
     const id = this.id();
+    if (id && this.media.dirty) payload.keep_attachments = this.media.keepIds;
     const request$ = id ? this.blogs.update(id, payload, files) : this.blogs.create(payload, files);
     request$.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: blog => {

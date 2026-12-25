@@ -6,6 +6,7 @@ import { ToastrModule } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
 import { routes } from './app.routes';
 import { authInterceptor } from './libs/interceptors/auth.interceptor';
+import { tunnelInterceptor } from './libs/interceptors/tunnel.interceptor';
 import { errorInterceptor } from './libs/interceptors/error.interceptor';
 import { AuthService } from './libs/services/api/auth.service';
 import { KitchenPortalService } from './libs/services/api/kitchen-portal.service';
@@ -30,7 +31,7 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
     ),
     // authInterceptor must run inside errorInterceptor so it sees raw HttpErrorResponses
-    provideHttpClient(withInterceptors([errorInterceptor, authInterceptor])),
+    provideHttpClient(withInterceptors([errorInterceptor, tunnelInterceptor, authInterceptor])),
     provideAnimations(),
     importProvidersFrom(
       ToastrModule.forRoot({

@@ -2,13 +2,14 @@ import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   ArTextPipe, ConfirmService, EmptyStateComponent, FirstImagePipe, KitchenPortalService, LoaderComponent, Meal,
-  MealPayload, MinutesPipe, ModalComponent, NotifyService, PageHeaderComponent, PricePipe, ar, firstImage,
+  MealPayload, MinutesPipe, ModalComponent, NotifyService, PageHeaderComponent, PricePipe, ar,
+  AttachmentChanges, AttachmentsEditorComponent,
 } from '../../../../libs';
 
 @Component({
   selector: 'app-kitchen-meals',
   standalone: true,
-  imports: [ReactiveFormsModule, LoaderComponent, EmptyStateComponent, ModalComponent, PageHeaderComponent, PricePipe, MinutesPipe, FirstImagePipe, ArTextPipe],
+  imports: [ReactiveFormsModule, AttachmentsEditorComponent, LoaderComponent, EmptyStateComponent, ModalComponent, PageHeaderComponent, PricePipe, MinutesPipe, FirstImagePipe, ArTextPipe],
   templateUrl: './kitchen-meals.component.html',
 })
 export class KitchenMealsComponent implements OnInit, OnDestroy {
@@ -24,8 +25,7 @@ export class KitchenMealsComponent implements OnInit, OnDestroy {
   formOpen = signal(false);
   editing = signal<Meal | null>(null);
   saving = signal(false);
-  files: File[] = [];
-  previews = signal<string[]>([]);
+  media: AttachmentChanges = { keepIds: [], files: [], dirty: false };
 
   form = this.fb.group({
     name_ar: ['', [Validators.required, Validators.maxLength(200)]],
@@ -46,7 +46,7 @@ export class KitchenMealsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.clearPreviews();
+    this.resetFiles();
   }
 
   load(): void {
@@ -84,25 +84,8 @@ export class KitchenMealsComponent implements OnInit, OnDestroy {
     this.resetFiles();
   }
 
-  currentImage(): string | null {
-    const m = this.editing();
-    return m?.attachments?.length ? firstImage(m.attachments) : null;
-  }
-
-  onFiles(input: HTMLInputElement): void {
-    this.resetFiles();
-    this.files = Array.from(input.files ?? []).slice(0, 10);
-    this.previews.set(this.files.map(f => URL.createObjectURL(f)));
-  }
-
   private resetFiles(): void {
-    this.clearPreviews();
-    this.files = [];
-    this.previews.set([]);
-  }
-
-  private clearPreviews(): void {
-    this.previews().forEach(u => URL.revokeObjectURL(u));
+    this.media = { keepIds: [], files: [], dirty: false };
   }
 
   save(): void {
@@ -137,7 +120,8 @@ export class KitchenMealsComponent implements OnInit, OnDestroy {
 
     this.saving.set(true);
     const editing = this.editing();
-    const req = editing ? this.portal.updateMeal(editing._id, payload, this.files) : this.portal.createMeal(payload, this.files);
+    if (editing && this.media.dirty) payload.keep_attachments = this.media.keepIds;
+    const req = editing ? this.portal.updateMeal(editing._id, payload, this.media.files) : this.portal.createMeal(payload, this.media.files);
     req.subscribe({
       next: meal => {
         this.saving.set(false);

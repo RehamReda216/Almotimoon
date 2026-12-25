@@ -80,16 +80,9 @@
           <input id="bf-link" type="url" dir="ltr" formControlName="link" placeholder="https://" class="p-3 bg-gray-100 rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
           @if (form.controls.link.touched && form.controls.link.invalid) { <p class="text-xs text-red-600">الرابط يجب أن يبدأ بـ http:// أو https://</p> }
         </div>
-        <div class="flex flex-col gap-2">
+        <div class="flex flex-col gap-2 md:col-span-2">
           <span class="text-neutral-600">صور إضافية (اختياري)</span>
-          <label class="cursor-pointer p-3 rounded-xl border border-dashed border-primary-400 text-primary-700 text-center hover:bg-primary-50">
-            <i class="fas fa-images ms-1"></i>
-            {{ attachments().length ? (attachments().length | arNumber) + ' ملف مختار' : 'اختيار ملفات' }}
-            <input type="file" accept="image/*" multiple class="hidden" (change)="onAttachments($event)" />
-          </label>
-          @if (isEdit && existing()?.attachments?.length) {
-            <p class="text-xs text-secondary-700">يوجد {{ existing()!.attachments!.length | arNumber }} صورة حالياً — رفع صور جديدة يستبدلها.</p>
-          }
+          <app-attachments-editor [existing]="existing()?.attachments" [max]="10" (changed)="media = $event" />
         </div>
       </div>
 

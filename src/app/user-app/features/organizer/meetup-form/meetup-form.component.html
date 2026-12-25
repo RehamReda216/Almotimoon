@@ -82,31 +82,7 @@
 
         <div class="flex flex-col gap-2 md:col-span-2">
           <span class="text-neutral-600">صور التجمع</span>
-          @if (isEdit && existing()?.attachments?.length && !files().length) {
-            <div class="flex flex-wrap gap-3">
-              @for (a of existing()!.attachments!; track $index) {
-                <img [src]="a | media" alt="" class="size-24 rounded-xl object-cover border border-neutral-200" />
-              }
-            </div>
-          }
-          @if (isEdit) {
-            <p class="text-xs text-secondary-700"><i class="fas fa-circle-info ms-1"></i> رفع صور جديدة سيستبدل الصور الحالية بالكامل.</p>
-          }
-          <div class="flex flex-wrap gap-3">
-            @for (p of previews(); track p; let i = $index) {
-              <div class="relative">
-                <img [src]="p" alt="" class="size-24 rounded-xl object-cover border border-neutral-200" />
-                <button type="button" (click)="removeFile(i)" class="absolute -top-2 -left-2 size-6 rounded-full bg-red-600 text-white text-xs" aria-label="إزالة">
-                  <i class="fas fa-times"></i>
-                </button>
-              </div>
-            }
-            <label class="size-24 rounded-xl border-2 border-dashed border-primary-300 flex flex-col items-center justify-center text-primary-600 cursor-pointer hover:bg-primary-50">
-              <i class="fas fa-image text-2xl"></i>
-              <span class="text-xs mt-1">إضافة صور</span>
-              <input type="file" accept="image/*" multiple class="hidden" (change)="onFiles($event)" />
-            </label>
-          </div>
+          <app-attachments-editor [existing]="existing()?.attachments" [max]="10" (changed)="media = $event" />
         </div>
       </div>
 

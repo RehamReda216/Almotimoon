@@ -28,6 +28,8 @@ export interface KitchenProfileUpdate {
 }
 
 export interface MealPayload {
+  /** update only: ids of existing attachments to keep (others are deleted) */
+  keep_attachments?: string[];
   name_ar: string;
   name_en?: string;
   description_ar?: string;
@@ -94,7 +96,10 @@ export class KitchenPortalService {
   }
 
   updateMeal(id: string, payload: Partial<MealPayload>, attachments: File[] = []): Observable<Meal> {
-    return this.api.put<Meal>(`/meals/${id}`, toFormData({ ...payload }, { attachments }));
+    // multipart can't carry null: an empty string tells the API to clear the stock limit
+    const fields: Record<string, unknown> = { ...payload };
+    if (payload.stock_quantity === null) fields['stock_quantity'] = '';
+    return this.api.put<Meal>(`/meals/${id}`, toFormData(fields, { attachments }));
   }
 
   setMealAvailability(id: string, is_available: boolean): Observable<Meal> {

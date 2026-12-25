@@ -1,4 +1,5 @@
 import { HttpBackend, HttpClient } from '@angular/common/http';
+import { TUNNEL_HEADERS } from '../../interceptors/tunnel.interceptor';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, finalize, map, of, shareReplay, switchMap, tap } from 'rxjs';
 import { ApiResponse, AuthProviders, Tokens, User } from '../../models/api.models';
@@ -94,7 +95,7 @@ export class AuthService {
     const isKitchen = this.session.isKitchen();
     const path = isKitchen ? '/kitchens/refresh-token' : '/users/refresh-token';
     this.refreshing$ = this.rawHttp
-      .post<ApiResponse<Tokens>>(this.api.url(path), { refreshToken: this.session.refreshToken })
+      .post<ApiResponse<Tokens>>(this.api.url(path), { refreshToken: this.session.refreshToken }, { headers: TUNNEL_HEADERS })
       .pipe(
         map(r => r.data),
         tap(tokens => this.session.updateTokens(tokens)),

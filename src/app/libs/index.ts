@@ -11,5 +11,6 @@ export * from './utils/labels';
 export * from './utils/format';
 export * from './guards/auth.guards';
 export * from './ui/ui.components';
+export * from './ui/attachments-editor.component';
 export * from './ui/confirm.service';
 export * from './ui/notify.service';

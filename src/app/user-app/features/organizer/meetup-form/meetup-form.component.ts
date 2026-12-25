@@ -6,6 +6,7 @@ import { Meetup } from '../../../../libs/models/api.models';
 import { MeetupPayload, MeetupsService } from '../../../../libs/services/api/content.services';
 import { NotifyService } from '../../../../libs/ui/notify.service';
 import { LoaderComponent } from '../../../../libs/ui/ui.components';
+import { AttachmentChanges, AttachmentsEditorComponent } from '../../../../libs/ui/attachments-editor.component';
 import { FORMAT_PIPES, toLocalInput } from '../../../../libs/utils/format';
 
 function futureDate(control: AbstractControl): ValidationErrors | null {
@@ -16,7 +17,7 @@ function futureDate(control: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-meetup-form',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, LoaderComponent, ...FORMAT_PIPES],
+  imports: [ReactiveFormsModule, RouterLink, LoaderComponent, AttachmentsEditorComponent, ...FORMAT_PIPES],
   templateUrl: './meetup-form.component.html',
 })
 export class MeetupFormComponent implements OnInit {
@@ -32,8 +33,7 @@ export class MeetupFormComponent implements OnInit {
   saving = signal(false);
   locating = signal(false);
   existing = signal<Meetup | null>(null);
-  files = signal<File[]>([]);
-  previews = signal<string[]>([]);
+  media: AttachmentChanges = { keepIds: [], files: [], dirty: false };
 
   form = this.fb.nonNullable.group({
     title_ar: ['', [Validators.required, Validators.maxLength(300)]],
@@ -89,27 +89,6 @@ export class MeetupFormComponent implements OnInit {
       });
   }
 
-  onFiles(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const picked = Array.from(input.files ?? []).filter(f => f.type.startsWith('image/'));
-    if (picked.length !== (input.files?.length ?? 0)) this.notify.error('يُسمح بالصور فقط');
-    const all = [...this.files(), ...picked].slice(0, 10);
-    this.files.set(all);
-    this.renderPreviews(all);
-    input.value = '';
-  }
-
-  removeFile(index: number): void {
-    const all = this.files().filter((_, i) => i !== index);
-    this.files.set(all);
-    this.renderPreviews(all);
-  }
-
-  private renderPreviews(files: File[]): void {
-    this.previews().forEach(url => URL.revokeObjectURL(url));
-    this.previews.set(files.map(f => URL.createObjectURL(f)));
-  }
-
   useMyLocation(): void {
     if (!navigator.geolocation) {
       this.notify.error('المتصفح لا يدعم تحديد الموقع');
@@ -155,7 +134,8 @@ export class MeetupFormComponent implements OnInit {
 
     this.saving.set(true);
     const id = this.id();
-    const request$ = id ? this.meetups.update(id, payload, this.files()) : this.meetups.create(payload, this.files());
+    if (id && this.media.dirty) payload.keep_attachments = this.media.keepIds;
+    const request$ = id ? this.meetups.update(id, payload, this.media.files) : this.meetups.create(payload, this.media.files);
     request$.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
         this.notify.success(id ? 'تم تحديث التجمع' : 'تم إنشاء التجمع بنجاح');
