@@ -1,92 +1,72 @@
-import { Component, signal } from '@angular/core';
-import {
-  FormBuilder,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { finalize, switchMap } from 'rxjs';
+import { AuthProviders } from '../../../../../libs/models/api.models';
+import { AuthService } from '../../../../../libs/services/api/auth.service';
+import { NotifyService } from '../../../../../libs/ui/notify.service';
 import { ButtonComponent } from '../../../../shared/components/button/button.component';
-import { AuthService } from '../../service/auth.service';
-import { AppToastrService } from '../../../../../shared/services/toastr/app-toastr.service';
-import { finalize } from 'rxjs';
-import { NgxSpinnerComponent } from 'ngx-spinner';
+
+/** Matches the backend rules (user.schema.js). */
+export const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+export const PHONE_PATTERN = /^\+?[\d\s-]{7,20}$/;
 
 @Component({
   selector: 'app-register',
-  imports: [
-    ButtonComponent,
-    ReactiveFormsModule,
-    RouterLink,
-    NgxSpinnerComponent,
-  ],
+  standalone: true,
+  imports: [ButtonComponent, ReactiveFormsModule, RouterLink],
   templateUrl: './register.component.html',
   styleUrl: './register.component.css',
 })
-export class RegisterComponent {
-  isLoading = signal<boolean>(false);
-  isOpenedSpinner = signal<boolean>(false);
-  registerForm!: FormGroup;
-  errorLoginMessage: string = '';
-  constructor(
-    private fb: FormBuilder,
-    private _Router: Router,
-    private authService: AuthService,
-    private toastr: AppToastrService,
-  ) {}
+export class RegisterComponent implements OnInit {
+  private fb = inject(FormBuilder);
+  private router = inject(Router);
+  private auth = inject(AuthService);
+  private notify = inject(NotifyService);
+
+  isLoading = signal(false);
+  providers = signal<AuthProviders>({ local: true, google: false, facebook: false });
+
+  registerForm = this.fb.nonNullable.group({
+    name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
+    phone_number: ['', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(8), Validators.pattern(PASSWORD_PATTERN)]],
+  });
+
   ngOnInit(): void {
-    // ============ Initailize form group:
-    this.registerForm = this.fb.group({
-      name: [null, [Validators.required, Validators.minLength(3)]],
-      phone_number: [
-        null,
-        [Validators.required, Validators.pattern(/^\d{11}$/)],
-      ],
-      email: [null, [Validators.required, Validators.email]],
-      password: [
-        null,
-        [
-          Validators.required,
-          Validators.minLength(8),
-          Validators.pattern(/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[\W_]).+$/),
-        ],
-      ],
-    });
+    this.auth.providers().subscribe(p => this.providers.set(p));
   }
-  registerOperation() {
-    const formValues = this.registerForm.value;
-    if (this.registerForm.invalid || this.isLoading()) {
-      this.toastr.displayToastr('يرجى ملء جميع الحقول بشكل صحيح', 'error');
+
+  registerOperation(): void {
+    if (this.registerForm.invalid) {
+      this.registerForm.markAllAsTouched();
+      this.notify.error('يرجى ملء جميع الحقول بشكل صحيح');
       return;
     }
+    if (this.isLoading()) return;
     this.isLoading.set(true);
-    // console.log(this.registerForm);
-    this.authService
-      .register(formValues)
+    const value = this.registerForm.getRawValue();
+    const payload = { ...value, name: value.name.trim(), email: value.email.trim().toLowerCase() };
+
+    // register, then sign in straight away
+    this.auth
+      .register(payload)
       .pipe(
-        finalize(() => {
-          this.isLoading.set(false);
-        }),
+        switchMap(() => this.auth.login(payload.email, payload.password)),
+        switchMap(() => this.auth.loadProfile()),
+        finalize(() => this.isLoading.set(false)),
       )
       .subscribe({
-        next: (res) => {
-          console.log(res);
-          if (res) {
-            this.toastr.displayToastr('تم إنشاء الحساب بنجاح', 'success');
-            this.isOpenedSpinner.set(true);
-            setTimeout(() => {
-              this._Router.navigate(['/login']);
-              this.isOpenedSpinner.set(false);
-            }, 2000);
-          }
+        next: () => {
+          this.notify.success('تم إنشاء حسابك بنجاح، أهلاً بك في المطعمون');
+          this.router.navigateByUrl('/profile');
         },
-        error: (err) => {
-          console.log(err);
-          this.toastr.displayToastr(
-            err.message || 'يوجد خطأ أثناء عملية التسجيل',
-            'error',
-          );
-        },
+        error: err => this.notify.error(err),
       });
+  }
+
+  oauth(provider: 'google' | 'facebook'): void {
+    window.location.href = this.auth.oauthUrl(provider);
   }
 }

@@ -1,79 +1,65 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, signal } from '@angular/core';
-import {
-  FormBuilder,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { catchError, delay, finalize, tap, throwError } from 'rxjs';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize, switchMap } from 'rxjs';
+import { AuthProviders } from '../../../../../libs/models/api.models';
+import { AuthService } from '../../../../../libs/services/api/auth.service';
+import { NotifyService } from '../../../../../libs/ui/notify.service';
 import { ButtonComponent } from '../../../../shared/components/button/button.component';
-import { AuthService } from '../../service/auth.service';
-import { LocalstorageService } from '../../../../../shared/services/loacalstorage/localstorage.service';
-import { AppToastrService } from '../../../../../shared/services/toastr/app-toastr.service';
-import { UserdataService } from '../../../../../shared/services/userdata/userdata.service';
 
 @Component({
   selector: 'app-login',
+  standalone: true,
   imports: [ReactiveFormsModule, RouterLink, ButtonComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
 })
-export class LoginComponent {
-  loginForm!: FormGroup;
-  errorLoginMessage: string = '';
-  isLoading = signal<boolean>(false);
+export class LoginComponent implements OnInit {
+  private fb = inject(FormBuilder);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private auth = inject(AuthService);
+  private notify = inject(NotifyService);
 
-  constructor(
-    private fb: FormBuilder,
-    private _Router: Router,
-    private authService: AuthService,
-    private localstorageService: LocalstorageService,
-    private toastr: AppToastrService,
-    private _userdataService: UserdataService,
-  ) {}
+  isLoading = signal(false);
+  showPassword = signal(false);
+  providers = signal<AuthProviders>({ local: true, google: false, facebook: false });
+
+  loginForm = this.fb.nonNullable.group({
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required]],
+  });
+
   ngOnInit(): void {
-    // ============ Initailize form group:
-    this.loginForm = this.fb.group({
-      email: [null, [Validators.required, Validators.email]],
-      password: [null, [Validators.required]],
-    });
+    this.auth.providers().subscribe(p => this.providers.set(p));
   }
-  loginOperation() {
-    if (this.loginForm.invalid || this.isLoading()) {
+
+  loginOperation(): void {
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
       return;
     }
-    this.authService
-      .login(this.loginForm.value)
-      .pipe(finalize(() => this.isLoading.set(false)))
+    if (this.isLoading()) return;
+    this.isLoading.set(true);
+    const { email, password } = this.loginForm.getRawValue();
+
+    this.auth
+      .login(email.trim(), password)
+      .pipe(
+        switchMap(() => this.auth.loadProfile()),
+        finalize(() => this.isLoading.set(false)),
+      )
       .subscribe({
-        next: (res: any) => {
-          if (!res?.data?.accessToken || !res?.data?.refreshToken) {
-            this.toastr.displayToastr(
-              'يوجد خطأ في بيانات الاستجابة من الخادم',
-              'error',
-            );
-            return;
-          }
-          this.localstorageService.storeValue(
-            'access_token',
-            res?.data?.accessToken,
-          );
-          this.localstorageService.storeValue(
-            'refresh_token',
-            res?.data?.refreshToken,
-          );
-          this.toastr.displayToastr('تم تسجيل الدخول بنجاح', 'success');
-          this._userdataService.setUserData();
-          this._Router.navigate(['/user-layout']);
+        next: user => {
+          this.notify.success(`أهلاً ${user.name}`);
+          const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+          this.router.navigateByUrl(returnUrl || (user.role === 'admin' ? '/admin' : '/profile'));
         },
-        error: (err) => {
-          this.toastr.displayToastr(
-            err.message || 'يوجد خطأ أثناء عملية تسجيل الدخول',
-            'error',
-          );
-        },
+        error: err => this.notify.error(err),
       });
+  }
+
+  oauth(provider: 'google' | 'facebook'): void {
+    window.location.href = this.auth.oauthUrl(provider);
   }
 }
