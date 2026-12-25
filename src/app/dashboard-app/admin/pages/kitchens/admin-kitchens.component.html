@@ -1,0 +1,110 @@
+<app-page-header title="المطابخ" subtitle="مراجعة طلبات التسجيل وإدارة حسابات المطاعم والمطابخ" />
+
+<div class="bg-white rounded-3xl shadow-custom p-4 md:p-6">
+  <div class="flex flex-col lg:flex-row gap-3 lg:items-center mb-4">
+    <div class="flex flex-wrap gap-2">
+      @for (t of tabs; track t.value) {
+        <button type="button" (click)="setTab(t.value)"
+          class="px-4 py-2 rounded-xl border font-bold transition"
+          [class.bg-primary-800]="tab() === t.value" [class.text-white]="tab() === t.value" [class.border-primary-800]="tab() === t.value"
+          [class.border-secondary-300]="tab() !== t.value" [class.text-primary-700]="tab() !== t.value">{{ t.label }}</button>
+      }
+    </div>
+    <div class="relative flex-1">
+      <i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-primary-400"></i>
+      <input type="search" placeholder="ابحث بالاسم أو البريد أو المدينة" (input)="onSearch($any($event.target).value)"
+        class="w-full rounded-xl border border-secondary-300 bg-secondary-50 pr-10 pl-3 py-2.5 focus:border-primary-600 focus:ring-0" />
+    </div>
+  </div>
+
+  @if (loading()) {
+    <app-loader />
+  } @else if (!kitchens().length) {
+    <app-empty-state icon="fa-store" [text]="tab() === 'pending' ? 'لا توجد طلبات بانتظار المراجعة' : 'لا توجد مطابخ'" />
+  } @else {
+    <ul class="divide-y divide-secondary-100">
+      @for (k of kitchens(); track k._id) {
+        <li class="py-4 flex flex-col xl:flex-row gap-4 xl:items-center">
+          <button type="button" class="flex items-center gap-3 flex-1 min-w-0 text-right" (click)="openDetails(k)">
+            <img [src]="k.profilePicture | media: 'assets/img/icons/Heart logo.png'" alt="" class="w-14 h-14 rounded-2xl object-cover bg-secondary-100 shrink-0" />
+            <div class="min-w-0">
+              <p class="font-bold text-primary-800 truncate">{{ k.name_ar }} @if (k.name_en) { <span class="text-primary-500 font-normal">· {{ k.name_en }}</span> }</p>
+              <p class="text-sm text-primary-600 truncate" dir="ltr">{{ k.email }} · {{ k.phone_number }}</p>
+              <p class="text-xs text-primary-500 truncate">
+                @if (k.manager_name) { المسؤول: {{ k.manager_name }} · }
+                {{ k.location?.city }} {{ k.location?.address ? '— ' + k.location?.address : '' }} · سجّل {{ k.createdAt | arDate }}
+              </p>
+              @if (k.approval_status === 'rejected' && k.rejection_reason) {
+                <p class="text-xs text-red-700 mt-1">سبب الرفض: {{ k.rejection_reason }}</p>
+              }
+            </div>
+          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            @if (k.approval_status) { <app-badge [text]="approvalLabels[k.approval_status]" [classes]="approvalClasses[k.approval_status]" /> }
+            @if (!k.is_active) { <app-badge text="موقوف" classes="bg-gray-200 text-gray-700" /> }
+            @if (k.approval_status !== 'approved') {
+              <button type="button" (click)="approve(k)" [disabled]="busyId() === k._id"
+                class="px-3 py-1.5 rounded-lg bg-primary-800 text-white hover:bg-primary-700 disabled:opacity-50"><i class="fas fa-check ms-1"></i> تفعيل</button>
+            }
+            @if (k.approval_status !== 'rejected') {
+              <button type="button" (click)="reject(k)" [disabled]="busyId() === k._id"
+                class="px-3 py-1.5 rounded-lg border border-red-600 text-red-700 hover:bg-red-50 disabled:opacity-50"><i class="fas fa-xmark ms-1"></i> رفض</button>
+            }
+            <button type="button" (click)="toggleActive(k)" [disabled]="busyId() === k._id"
+              class="px-3 py-1.5 rounded-lg border border-secondary-400 text-primary-700 hover:bg-secondary-100 disabled:opacity-50">
+              {{ k.is_active ? 'إيقاف الحساب' : 'تنشيط الحساب' }}
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+    <app-pagination [pagination]="pagination()" (pageChange)="load($event)" />
+  }
+</div>
+
+<app-modal [open]="!!details()" title="بيانات المطبخ" size="lg" (closed)="details.set(null)">
+  @if (details(); as k) {
+    @if (k.coverImage?.url) {
+      <img [src]="k.coverImage | media" alt="" class="w-full h-40 object-cover rounded-2xl mb-4" />
+    }
+    <div class="flex items-center gap-4 mb-4">
+      <img [src]="k.profilePicture | media: 'assets/img/icons/Heart logo.png'" alt="" class="w-20 h-20 rounded-2xl object-cover bg-secondary-100" />
+      <div>
+        <p class="text-xl font-bold text-primary-800">{{ k.name_ar }}</p>
+        <p class="text-primary-600">{{ k.name_en }}</p>
+        <div class="flex gap-2 mt-1">
+          @if (k.approval_status) { <app-badge [text]="approvalLabels[k.approval_status]" [classes]="approvalClasses[k.approval_status]" /> }
+          @if (!k.is_active) { <app-badge text="موقوف" classes="bg-gray-200 text-gray-700" /> }
+        </div>
+      </div>
+    </div>
+    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-primary-800">
+      <div><dt class="text-xs text-primary-500">البريد</dt><dd dir="ltr" class="text-right">{{ k.email }}</dd></div>
+      <div><dt class="text-xs text-primary-500">الهاتف</dt><dd dir="ltr" class="text-right">{{ k.phone_number || '—' }}</dd></div>
+      <div><dt class="text-xs text-primary-500">المسؤول</dt><dd>{{ k.manager_name || '—' }}</dd></div>
+      <div><dt class="text-xs text-primary-500">المدينة / الدولة</dt><dd>{{ k.location?.city || '—' }} / {{ k.location?.country || '—' }}</dd></div>
+      <div class="sm:col-span-2"><dt class="text-xs text-primary-500">العنوان</dt><dd>{{ k.location?.address || '—' }}</dd></div>
+      @if (k.location?.latitude && k.location?.longitude) {
+        <div class="sm:col-span-2">
+          <a class="text-primary-700 underline" target="_blank" rel="noopener"
+            [href]="'https://www.google.com/maps?q=' + k.location?.latitude + ',' + k.location?.longitude">
+            <i class="fas fa-map-location-dot ms-1"></i> فتح الموقع على الخريطة</a>
+        </div>
+      }
+      <div class="sm:col-span-2"><dt class="text-xs text-primary-500">الوصف</dt><dd class="whitespace-pre-line">{{ k.description_ar || k.description_en || '—' }}</dd></div>
+      <div><dt class="text-xs text-primary-500">عدد الطلبات</dt><dd>{{ (k.total_orders ?? 0) | arNumber }}</dd></div>
+      <div><dt class="text-xs text-primary-500">عدد الوجبات</dt><dd>{{ (k.meals?.length ?? 0) | arNumber }}</dd></div>
+      <div><dt class="text-xs text-primary-500">تاريخ التسجيل</dt><dd>{{ k.createdAt | arDate }}</dd></div>
+      @if (k.approved_at) { <div><dt class="text-xs text-primary-500">تاريخ التفعيل</dt><dd>{{ k.approved_at | arDate }}</dd></div> }
+      @if (k.rejection_reason) { <div class="sm:col-span-2"><dt class="text-xs text-primary-500">سبب الرفض</dt><dd class="text-red-700">{{ k.rejection_reason }}</dd></div> }
+    </dl>
+    <div class="flex flex-wrap gap-2 mt-6 justify-end">
+      @if (k.approval_status !== 'approved') {
+        <button type="button" (click)="approve(k)" class="px-4 py-2 rounded-xl bg-primary-800 text-white">تفعيل</button>
+      }
+      @if (k.approval_status !== 'rejected') {
+        <button type="button" (click)="reject(k)" class="px-4 py-2 rounded-xl border border-red-600 text-red-700">رفض</button>
+      }
+    </div>
+  }
+</app-modal>

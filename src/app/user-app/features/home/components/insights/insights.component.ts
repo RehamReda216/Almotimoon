@@ -1,54 +1,50 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Blog, Metadata } from '../../../../../libs/models/api.models';
+import { BlogsService, MetadataService } from '../../../../../libs/services/api/content.services';
+import { LoaderComponent } from '../../../../../libs/ui/ui.components';
+import { ArNumberPipe, ArTextPipe, mediaUrl } from '../../../../../libs/utils/format';
 import { SectionComponent } from '../../../../shared/components/section/section.component';
-import { Router } from '@angular/router';
-
 
 @Component({
   selector: 'app-insights',
-  imports: [SectionComponent],
+  standalone: true,
+  imports: [SectionComponent, RouterLink, ArNumberPipe, ArTextPipe, LoaderComponent],
   templateUrl: './insights.component.html',
-  styleUrl: './insights.component.css'
+  styleUrl: './insights.component.css',
 })
-export class InsightsComponent {
-  constructor(private router: Router) {}
-  
-  cards = [
-    {
-      icon: 'fa-dove',
-      value: 89,
-      label: 'ملائكة التوصيل',
-    },
-    {
-      icon: 'fa-store',
-      value: 45,
-      label: 'الشركاء المباركون',
-    },
-    {
-      icon: 'fa-bag-shopping',
-      value: 1234,
-      label: 'الوجبات المشاركة',
-    }
-  ];
+export class InsightsComponent implements OnInit {
+  private metadataService = inject(MetadataService);
+  private blogsService = inject(BlogsService);
 
-  blogCards = [
-    {
-      id: 1,
-      title: '5000 وجبة... في يوم واحد!',
-      text: 'جهود مذهلة من مطبخ الخير وشركائنا في أحد أكبر حملاتنا.',
-      image: '/assets/insights_section/blog_card1.png',
-      alt: 'volunteer'
-    },
-    {
-      id: 2,
-      title: 'خلف كل وجبة.. متطوع لا يُرى',
-      text: 'نروي لكم حكاية أحمد الذي يقطع يوميًا 30 كم لتوصيل الطعام للمحتاجين',
-      image: '/assets/insights_section/blog_card2.png',
-      alt: 'volunteer'
-    }
-  ];
+  metadata = signal<Metadata | null>(null);
+  statsLoading = signal(true);
+  blogs = signal<Blog[]>([]);
 
-  goToBlogs(){
-      this.router.navigate(['/blogs']);
+  cards = computed(() => {
+    const m = this.metadata();
+    if (!m) return [];
+    return [
+      { icon: 'fa-dove', value: m.volunteers_count, label: 'ملائكة الخير (متطوعون)' },
+      { icon: 'fa-store', value: m.food_suppliers_count, label: 'الشركاء المباركون' },
+      { icon: 'fa-bag-shopping', value: m.meals_delivered, label: 'الوجبات الموزعة' },
+      { icon: 'fa-people-group', value: m.meetups_count, label: 'التجمعات المنفذة' },
+    ];
+  });
+
+  ngOnInit(): void {
+    this.metadataService.get().subscribe({
+      next: m => { this.metadata.set(m); this.statsLoading.set(false); },
+      error: () => this.statsLoading.set(false),
+    });
+    this.blogsService.list({ per_page: 2 }).subscribe({
+      next: res => this.blogs.set(res.items),
+      error: () => this.blogs.set([]),
+    });
   }
 
+  blogImage(blog: Blog): string {
+    const image = blog.thumbnail?.url ? blog.thumbnail : blog.attachments?.find(a => a.type === 'image');
+    return mediaUrl(image, 'assets/insights_section/blog_card1.png');
+  }
 }

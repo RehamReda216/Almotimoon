@@ -171,6 +171,8 @@ export interface Attendee {
 
 export interface Blog {
   _id: string;
+  /** Populated author (null for articles created before authorship tracking). */
+  author?: { _id: string; name?: string; profilePicture?: MediaRef | string | null } | string | null;
   title_ar?: string;
   title_en?: string;
   content_ar?: string;

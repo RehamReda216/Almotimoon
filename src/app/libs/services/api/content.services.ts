@@ -25,6 +25,9 @@ export class MealsService {
   get(id: string): Observable<Meal> {
     return this.api.get<Meal>(`/meals/${id}`);
   }
+  categories(): Observable<string[]> {
+    return this.api.get<string[]>('/meals/categories');
+  }
   byKitchen(kitchenId: string, query?: PageQuery): Observable<Paged<Meal>> {
     return this.api.getPaged<Meal>(`/meals/kitchen/${kitchenId}`, query);
   }
@@ -33,7 +36,7 @@ export class MealsService {
 @Injectable({ providedIn: 'root' })
 export class KitchensService {
   private api = inject(ApiClient);
-  /** query: page, per_page, city */
+  /** query: page, per_page, city, q */
   list(query?: PageQuery): Observable<Paged<Kitchen>> {
     return this.api.getPaged<Kitchen>('/kitchens', query);
   }
@@ -121,6 +124,10 @@ export class BlogsService {
   }
   get(id: string): Observable<Blog> {
     return this.api.get<Blog>(`/blogs/${id}`);
+  }
+  /** Articles written by the signed-in content creator / admin. */
+  mine(query?: PageQuery): Observable<Paged<Blog>> {
+    return this.api.getPaged<Blog>('/blogs/mine', query);
   }
   create(payload: BlogPayload, files: { thumbnail?: File | null; attachments?: File[] } = {}): Observable<Blog> {
     return this.api.post<Blog>('/blogs', toFormData({ ...payload }, files));

@@ -61,6 +61,14 @@ export class KitchenPortalService {
     );
   }
 
+  forgotPassword(email: string): Observable<unknown> {
+    return this.api.postRaw('/kitchens/forgot-password', { email });
+  }
+
+  resetPassword(token: string, password: string): Observable<unknown> {
+    return this.api.postRaw('/kitchens/reset-password', { token, password });
+  }
+
   logout(): void {
     const refreshToken = this.session.refreshToken;
     this.api.post('/kitchens/logout', { refreshToken: refreshToken ?? '' }).subscribe({ error: () => undefined });

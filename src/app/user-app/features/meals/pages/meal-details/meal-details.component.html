@@ -1,0 +1,135 @@
+<div class="mx-s md:mx-md lg:mx-l my-8 font-tajawal text-primary-800">
+  @if (loading()) {
+    <app-loader />
+  } @else if (notFound() || !meal()) {
+    <app-empty-state icon="fa-utensils" text="الوجبة غير موجودة أو لم تعد متاحة">
+      <a routerLink="/meals" class="px-6 py-2 rounded-xl bg-primary-800 text-white">تصفح الوجبات</a>
+    </app-empty-state>
+  } @else {
+    @let m = meal()!;
+    <nav class="text-sm text-primary-500 mb-6">
+      <a routerLink="/meals" class="hover:underline">الوجبات</a> <i class="fas fa-chevron-left mx-2 text-xs"></i>
+      <span>{{ m.name_ar | ar: m.name_en }}</span>
+    </nav>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <!-- Gallery + description -->
+      <div class="lg:col-span-2 space-y-6">
+        <div class="rounded-3xl overflow-hidden bg-primary-50 shadow-custom">
+          @if (activeImage(); as img) {
+            @if (img.type === 'video') {
+              <video [src]="img | media" controls class="w-full max-h-[480px] bg-black"></video>
+            } @else {
+              <img [src]="img | media" [alt]="m.name_ar | ar: m.name_en" class="w-full h-[320px] md:h-[480px] object-cover" />
+            }
+          } @else {
+            <img src="assets/meals-page/home_meal.png" [alt]="m.name_ar | ar: m.name_en" class="w-full h-[320px] md:h-[480px] object-cover" />
+          }
+        </div>
+        @if (images().length > 1) {
+          <div class="flex gap-3 overflow-x-auto pb-2">
+            @for (img of images(); track $index) {
+              <button type="button" (click)="activeImage.set(img)"
+                class="flex-none w-24 h-20 rounded-xl overflow-hidden border-2"
+                [class.border-primary-700]="activeImage() === img" [class.border-transparent]="activeImage() !== img">
+                @if (img.type === 'video') {
+                  <span class="w-full h-full flex items-center justify-center bg-primary-800 text-white"><i class="fas fa-play"></i></span>
+                } @else {
+                  <img [src]="img | media" alt="" class="w-full h-full object-cover" />
+                }
+              </button>
+            }
+          </div>
+        }
+
+        <div class="bg-secondary-50 rounded-3xl shadow-custom p-6 space-y-4">
+          <h1 class="text-3xl md:text-4xl font-bold">{{ m.name_ar | ar: m.name_en }}</h1>
+          @if (m.categories?.length) {
+            <div class="flex flex-wrap gap-2">
+              @for (c of m.categories; track c) {
+                <span class="px-3 py-1 rounded-full bg-primary-100 text-primary-700 text-sm">{{ c }}</span>
+              }
+            </div>
+          }
+          <div class="flex flex-wrap gap-6 text-primary-700">
+            <span><i class="fas fa-tag ms-1"></i> {{ m.price | price }}</span>
+            @if (m.prepartion_time) { <span><i class="fas fa-clock ms-1"></i> {{ m.prepartion_time | minutes }}</span> }
+            @if (m.max_number_of_servings || m.min_number_of_servings) {
+              <span><i class="fas fa-users ms-1"></i> تكفي {{ m.max_number_of_servings || m.min_number_of_servings }} أشخاص</span>
+            }
+            @if (m.stock_quantity !== null && m.stock_quantity !== undefined) {
+              <span><i class="fas fa-box ms-1"></i> المتاح: {{ m.stock_quantity }}</span>
+            }
+          </div>
+          @if (m.description_ar || m.description_en) {
+            <p class="leading-8 whitespace-pre-line text-primary-700">{{ m.description_ar | ar: m.description_en }}</p>
+          }
+        </div>
+      </div>
+
+      <!-- Kitchen + order box -->
+      <aside class="space-y-6 lg:sticky lg:top-56 self-start">
+        @if (kitchen(); as k) {
+          <a [routerLink]="['/kitchens', k._id]" class="block bg-secondary-50 rounded-3xl shadow-custom p-5 hover:bg-secondary-100 transition">
+            <div class="flex items-center gap-4">
+              <img [src]="k.profilePicture | media: 'assets/img/icons/Heart logo.png'" alt="" class="w-16 h-16 rounded-full object-cover bg-white border" />
+              <div class="min-w-0">
+                <p class="text-xs text-primary-500">من مطبخ</p>
+                <p class="text-xl font-bold truncate">{{ k.name_ar | ar: k.name_en }}</p>
+              </div>
+            </div>
+            <ul class="mt-4 space-y-2 text-sm text-primary-700">
+              @if (k.location?.city || k.location?.address) {
+                <li><i class="fas fa-location-dot w-5"></i> {{ k.location?.city }}@if (k.location?.address) { - {{ k.location?.address }} }</li>
+              }
+              @if (k.phone_number) { <li dir="ltr" class="text-right"><i class="fas fa-phone w-5"></i> {{ k.phone_number }}</li> }
+            </ul>
+            <span class="block mt-3 text-sm font-bold text-primary-600">كل وجبات المطبخ <i class="fas fa-arrow-left"></i></span>
+          </a>
+        }
+
+        <div class="bg-white rounded-3xl shadow-custom p-6 space-y-4">
+          <h2 class="text-2xl font-bold">أريد أن أطعم بها</h2>
+          @if (session.isKitchen()) {
+            <p class="text-primary-700 bg-secondary-100 rounded-xl p-4">سجّل الدخول بحساب متطوع لطلب الوجبات.</p>
+          } @else if (!available()) {
+            <p class="text-red-700 bg-red-50 rounded-xl p-4">هذه الوجبة غير متاحة حالياً.</p>
+          } @else {
+            <div>
+              <label class="block text-sm mb-2">عدد الوجبات</label>
+              <div class="flex items-center gap-3">
+                <button type="button" (click)="step(-1)" [disabled]="quantity() <= 1"
+                  class="w-11 h-11 rounded-xl border border-primary-700 text-primary-700 disabled:opacity-40" aria-label="إنقاص">
+                  <i class="fas fa-minus"></i>
+                </button>
+                <input type="number" min="1" [max]="maxQuantity()" [ngModel]="quantity()" (ngModelChange)="setQuantity($event)"
+                  class="w-20 text-center rounded-xl border border-secondary-300 py-2 focus:border-primary-600 focus:ring-0" />
+                <button type="button" (click)="step(1)" [disabled]="quantity() >= maxQuantity()"
+                  class="w-11 h-11 rounded-xl border border-primary-700 text-primary-700 disabled:opacity-40" aria-label="زيادة">
+                  <i class="fas fa-plus"></i>
+                </button>
+              </div>
+            </div>
+            <div>
+              <label for="instructions" class="block text-sm mb-2">ملاحظات للمطبخ (اختياري)</label>
+              <textarea id="instructions" rows="3" [(ngModel)]="instructions" maxlength="1000"
+                placeholder="مثال: سأستلم الطلب بعد صلاة العصر"
+                class="w-full rounded-xl border border-secondary-300 p-3 focus:border-primary-600 focus:ring-0"></textarea>
+            </div>
+            <div class="flex justify-between items-center text-xl font-bold border-t border-secondary-200 pt-4">
+              <span>الإجمالي</span><span>{{ total() }}</span>
+            </div>
+            <p class="text-sm text-primary-600 bg-primary-50 rounded-xl p-3">
+              <i class="fas fa-circle-info ms-1"></i>
+              الدفع للمطعم مباشرة عند الاستلام — المنصة لا تتعامل بالأموال.
+            </p>
+            <button type="button" (click)="order()" [disabled]="submitting()"
+              class="w-full py-3 rounded-xl bg-primary-800 text-white font-bold text-lg hover:bg-primary-700 transition disabled:opacity-60">
+              @if (submitting()) { جاري إرسال الطلب... } @else if (session.isLoggedIn()) { تأكيد الطلب } @else { سجّل الدخول لإتمام الطلب }
+            </button>
+          }
+        </div>
+      </aside>
+    </div>
+  }
+</div>

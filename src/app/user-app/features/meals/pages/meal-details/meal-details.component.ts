@@ -1,10 +1,110 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import { Kitchen, Meal, MediaRef } from '../../../../../libs/models/api.models';
+import { MealsService, OrdersService } from '../../../../../libs/services/api/content.services';
+import { SessionService } from '../../../../../libs/services/session.service';
+import { NotifyService } from '../../../../../libs/ui/notify.service';
+import { EmptyStateComponent, LoaderComponent } from '../../../../../libs/ui/ui.components';
+import { ArTextPipe, MediaPipe, MinutesPipe, PricePipe, formatPrice } from '../../../../../libs/utils/format';
 
-// TODO(stub): replaced by the real implementation
 @Component({
   selector: 'app-meal-details',
   standalone: true,
-  imports: [],
-  template: `<div class="p-10 text-center text-primary-700">تفاصيل الوجبة</div>`,
+  imports: [RouterLink, FormsModule, LoaderComponent, EmptyStateComponent, MediaPipe, ArTextPipe, MinutesPipe, PricePipe],
+  templateUrl: './meal-details.component.html',
 })
-export class MealDetailsComponent {}
+export class MealDetailsComponent implements OnInit {
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private mealsService = inject(MealsService);
+  private ordersService = inject(OrdersService);
+  private notify = inject(NotifyService);
+  private destroyRef = inject(DestroyRef);
+  session = inject(SessionService);
+
+  meal = signal<Meal | null>(null);
+  loading = signal(true);
+  notFound = signal(false);
+  submitting = signal(false);
+  activeImage = signal<MediaRef | null>(null);
+
+  quantity = signal(1);
+  instructions = '';
+
+  kitchen = computed<Kitchen | null>(() => {
+    const k = this.meal()?.kitchen_id;
+    return k && typeof k === 'object' ? k : null;
+  });
+  images = computed(() => (this.meal()?.attachments ?? []).filter(a => !a.type || a.type === 'image' || a.type === 'video'));
+  maxQuantity = computed(() => {
+    const stock = this.meal()?.stock_quantity;
+    return typeof stock === 'number' ? Math.max(stock, 0) : 500;
+  });
+  total = computed(() => formatPrice((this.meal()?.price ?? 0) * this.quantity()));
+  available = computed(() => this.meal()?.is_available !== false && this.maxQuantity() > 0);
+
+  ngOnInit(): void {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const id = params.get('id');
+      if (id) this.load(id);
+    });
+  }
+
+  private load(id: string): void {
+    this.loading.set(true);
+    this.notFound.set(false);
+    this.quantity.set(1);
+    this.instructions = '';
+    this.mealsService.get(id).subscribe({
+      next: meal => {
+        this.meal.set(meal);
+        this.activeImage.set(this.images()[0] ?? null);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.notFound.set(true);
+        this.loading.set(false);
+      },
+    });
+  }
+
+  step(delta: number): void {
+    const next = this.quantity() + delta;
+    this.quantity.set(Math.min(Math.max(next, 1), this.maxQuantity() || 1));
+  }
+
+  setQuantity(value: number): void {
+    const n = Math.floor(Number(value) || 1);
+    this.quantity.set(Math.min(Math.max(n, 1), this.maxQuantity() || 1));
+  }
+
+  order(): void {
+    const meal = this.meal();
+    const kitchen = this.kitchen();
+    if (!meal || !kitchen || this.submitting()) return;
+    if (!this.session.isLoggedIn()) {
+      this.router.navigate(['/auth/login'], { queryParams: { returnUrl: this.router.url } });
+      return;
+    }
+    if (!this.session.isUser()) return;
+
+    this.submitting.set(true);
+    this.ordersService
+      .create({
+        kitchen_id: kitchen._id,
+        items: [{ meal_id: meal._id, quantity: this.quantity() }],
+        special_instructions: this.instructions.trim() || undefined,
+      })
+      .pipe(finalize(() => this.submitting.set(false)))
+      .subscribe({
+        next: order => {
+          this.notify.success('تم إرسال طلبك للمطبخ، سنخبرك عند قبوله. جزاك الله خيراً');
+          this.router.navigate(['/orders', order._id]);
+        },
+        error: err => this.notify.error(err),
+      });
+  }
+}
