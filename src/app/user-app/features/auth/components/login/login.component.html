@@ -1,175 +1,63 @@
-<div class="login-container flex justify-center h-[100vh]">
-  <div
-    class="w-[98%] xl:w-[70%] text-center rounded-xl px-7 lg:px-14 py-10 text-[var(--accent)]"
-  >
-    <div
-      class="grid grid-cols-1 md:grid-cols-2 gap-5 rounded-md shadow-custom px-8 py-14 md:p-14"
-    >
-      <div class="image flex flex-col justify-center items-center">
-        <a
-          [routerLink]="['/home']"
-          routerLinkActive="active"
-          class="flex items-center space-x-3 rtl:space-x-reverse w-fit"
-        >
-          <img
-            src="assets/img/icons/Heart logo.png"
-            class="h-8"
-            alt="Heart Logo"
-          />
-          <span
-            class="self-center text-5xl font-bold whitespace-nowrap text-primary-600"
-            >مُطعِمُون</span
-          >
-        </a>
-        <!-- ================================= -->
-        <div class="w-[250px] md:w-[300px] lg:w-[350px]">
-          <img
-            class="w-full"
-            src="assets/login/Layer_1.png"
-            alt=""
-          />
-        </div>
-      </div>
-      <div class="form text-right">
-        <div class="max-w-sm mx-auto text-primary-700">
-          <h2
-            class="text-2xl font-bold text-[var(--accent)] my-4 drop-shadow-sm text-center md:text-right"
-          >
-            مرحباً بك مرة أُخرى!
-          </h2>
-          <span class="block my-4 text-center md:text-right"
-            >أدخل بياناتك الخاصة للوصول إلى حسابك
-          </span>
-          <form [formGroup]="loginForm" class="" (ngSubmit)="loginOperation()">
-            <!-- email -->
-            <div class="mb-8">
-              <label
-                for="email"
-                class="block mb-3 text-[11px] text-right font-medium"
-              >
-                عنوان البريد الإلكتروني
-              </label>
-              <input
-                type="email"
-                formControlName="email"
-                id="email"
-                class="bg-transparent border border-[#D9D9D9] placeholder-primary-200 text-sm rounded-lg focus:s:ring-0 focus:border-primary-700 focus:outline-none focus:border duration-300 block w-full p-2.5"
-                required
-                placeholder=" أدخل بريدك الإلكتروني "
-              />
-              <!-- Email Errors -->
-              @if (loginForm.get("email")?.touched) {
-                @if (loginForm.get("email")?.errors?.["required"]) {
-                  <div>
-                    <p
-                      id="standard_error_help"
-                      class="mt-2 text-xs text-red-600 dark:text-red-400"
-                    >
-                      <span class="font-medium">تنبيه!</span> البريد الإلكتروني
-                      مطلوب!
-                    </p>
-                  </div>
-                } @else if (loginForm.get("email")?.errors?.["email"]) {
-                  <div>
-                    <p
-                      id="standard_error_help"
-                      class="mt-2 text-xs text-red-600 dark:text-red-400"
-                    >
-                      <span class="font-medium">تنبيه!</span> يرجى إدخال بريد
-                      إلكتروني صحيح!
-                    </p>
-                  </div>
-                }
-              }
-            </div>
-            <!-- password -->
-            <div class="mb-8">
-              <label
-                for="password"
-                class="mb-3 text-[11px] text-right flex justify-between items-center font-medium"
-                ><span> كلمة المرور </span
-                ><a routerLink="/auth/forgot-password" class="hover:underline"> نسيت كلمة المرور؟ </a></label
-              >
-              <input
-                [type]="showPassword() ? 'text' : 'password'"
-                formControlName="password"
-                id="password"
-                class="bg-transparent border border-[#D9D9D9] placeholder-primary-200 text-sm rounded-lg focus:ring-0 focus:border-primary-700 focus:outline-none focus:border block w-full p-2.5"
-                required
-              />
-
-              <!-- Password Errors -->
-              @if (loginForm.get("password")?.touched) {
-                @if (loginForm.get("password")?.errors?.["required"]) {
-                  <div>
-                    <p
-                      id="standard_error_help"
-                      class="mt-2 text-xs text-red-600 dark:text-red-400"
-                    >
-                      <span class="font-medium">تنبيه!</span> كلمة المرور
-                      مطلوبة!
-                    </p>
-                  </div>
-                }
-              }
-            </div>
-            <!-- <div class="flex items-center justify-between text-[12px]">
-              <div class="text-[12px] text-gray-400">
-                <div class="flex items-center mb-2 sm:mb-0">
-                  <input
-                    id="remember"
-                    type="checkbox"
-                    class="w-4 h-4 border border-gray-300 rounded-sm bg-transparent text-[var(--hover)] focus:ring-0 focus:outline-0"
-                  />
-                  <label for="remember" class="ms-2 text-primary-700"
-                    >تذكرني</label
-                  >
-                </div>
-              </div>
-            </div> -->
-
-            <label class="flex items-center gap-2 text-[12px] mb-4 cursor-pointer w-fit">
-              <input type="checkbox" class="rounded border-gray-300 text-primary-700 focus:ring-0" [checked]="showPassword()" (change)="showPassword.set(!showPassword())" />
-              إظهار كلمة المرور
-            </label>
-            <app-button
-              [background]="'bg-primary-800'"
-              [textColor]="'text-white'"
-              [width]="'w-full'"
-              [disabled]="isLoading()"
-              >{{ isLoading() ? 'جاري الدخول...' : 'تسجيل الدخول' }}
-            </app-button>
-            <div class="w-fit mx-auto mt-4">
-              @if (providers().google || providers().facebook) {
-                <span class="text-primary-700 font-medium flex justify-center mb-3">أو</span>
-                @if (providers().google) {
-                  <button type="button" (click)="oauth('google')"
-                    class="flex gap-2 items-center border border-[#D9D9D9] rounded-3xl py-3 px-8 mb-3 w-full justify-center hover:bg-secondary-100">
-                    <img src="assets/login/icons8-google 1.png" alt="" />
-                    <span class="font-medium text-[12px]">تسجيل الدخول باستخدام Google</span>
-                  </button>
-                }
-                @if (providers().facebook) {
-                  <button type="button" (click)="oauth('facebook')"
-                    class="flex gap-2 items-center border border-[#D9D9D9] rounded-3xl py-3 px-8 mb-3 w-full justify-center hover:bg-secondary-100">
-                    <i class="fab fa-facebook text-[#1877F2] text-lg"></i>
-                    <span class="font-medium text-[12px]">تسجيل الدخول باستخدام Facebook</span>
-                  </button>
-                }
-              }
-              <a routerLink="/auth/register" class="hover:underline transition block mx-auto w-fit mt-2">
-                <span>ليس لديك حساب؟ </span><b>التسجيل</b></a>
-              <a routerLink="/auth/kitchen/login" class="hover:underline transition block mx-auto w-fit mt-3 text-[12px]">
-                <i class="fas fa-store ms-1"></i> دخول المطاعم والمطابخ</a>
-            </div>
-            <!-- @if (errorLoginMessage) {
-              <span class="text-[12px] text-red-600">{{
-                errorLoginMessage
-              }}</span>
-            } -->
-          </form>
-        </div>
-      </div>
+<app-auth-shell look="classic">
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="flex flex-col gap-4 px-1 py-5 lg:py-0">
+    <div>
+      <h1 class="text-center text-[24px] font-bold leading-[29px] text-primary-700 sm:text-start lg:text-[32px] lg:font-medium lg:leading-[38px]">مرحباً بك مرة أخرى!</h1>
+      <p class="mt-4 text-center text-[15px] font-medium leading-[18px] text-primary-700 sm:text-start lg:text-[16px] lg:leading-[27px]">أدخل بياناتك الخاصة للوصول إلى حسابك</p>
     </div>
-  </div>
-</div>
+
+    <!-- email -->
+    <div class="flex flex-col px-1">
+      <label for="login-email" class="text-[14px] font-medium leading-[17px] text-primary-700">عنوان البريد الإلكتروني</label>
+      <input id="login-email" type="email" formControlName="email" autocomplete="email" placeholder="أدخل بريدك الإلكتروني"
+        [class]="inputClass" [class.!border-danger]="invalid('email')" [attr.aria-invalid]="invalid('email') || null" />
+      @if (invalid('email')) {
+        <p class="mt-1 text-[11px] text-danger-text" role="alert">{{ form.controls.email.hasError('required') ? 'البريد الإلكتروني مطلوب' : 'البريد الإلكتروني غير صحيح' }}</p>
+      }
+    </div>
+
+    <!-- password -->
+    <div class="flex flex-col px-1">
+      <div class="flex items-end justify-between gap-2">
+        <label for="login-password" class="text-[14px] font-medium leading-[17px] text-primary-700">كلمة المرور</label>
+        <a routerLink="/auth/forgot-password" class="text-[10px] font-medium leading-[17px] text-ink hover:underline">نسيت كلمة المرور</a>
+      </div>
+      <input id="login-password" type="password" formControlName="password" autocomplete="current-password"
+        placeholder="**************" [class]="inputClass" [class.!border-danger]="invalid('password')" [attr.aria-invalid]="invalid('password') || null" />
+      @if (invalid('password')) { <p class="mt-1 text-[11px] text-danger-text" role="alert">كلمة المرور مطلوبة</p> }
+    </div>
+
+    <!-- remember me -->
+    <label class="flex w-fit cursor-pointer items-center gap-1.5 px-2 text-[11px] font-medium leading-[15px] text-primary-700">
+      <input type="checkbox" formControlName="remember"
+        class="h-[10px] w-[10px] cursor-pointer appearance-none rounded-[2px] border border-primary-600 bg-transparent p-0 text-primary-700 checked:bg-primary-700 focus:ring-2 focus:ring-primary-200 focus:ring-offset-0" />
+      تذكرني
+    </label>
+
+    @if (serverError()) {
+      <p class="rounded-[10px] border-[0.67px] border-[#F1D7D2] bg-[#FAECE9] px-3 py-2 text-[12px] leading-[18px] text-danger-text" role="alert">{{ serverError() }}</p>
+    }
+
+    <button appBtn type="submit" size="md" block [loading]="loading()" class="!text-page">تسجيل الدخول</button>
+
+    <div class="flex flex-col items-center gap-4">
+      @if (providers().google) {
+        <span class="text-[11px] font-medium leading-[13px] text-primary-600">أو</span>
+        <button type="button" (click)="google()"
+          class="flex h-8 w-[236px] max-w-full items-center justify-center gap-2.5 rounded-10 border border-primary-100 px-5 text-[12px] font-medium text-primary-700 transition hover:bg-primary-50">
+          <img [src]="img.google" alt="" class="h-6 w-6" />
+          تسجيل الدخول باستخدام Google
+        </button>
+      }
+      <p class="flex items-center justify-center gap-2 text-[14px] font-medium leading-[17px] text-primary-700">
+        <span>ليس لديك حساب؟</span>
+        <a routerLink="/auth/register" class="hover:underline">التسجيل</a>
+      </p>
+    </div>
+  </form>
+  <a afterCard routerLink="/auth/kitchen/login" class="ds-link mt-5 text-[13px] font-medium leading-5 text-primary-600 hover:underline">دخول المطاعم والمطابخ</a>
+</app-auth-shell>
+
+<app-auth-status-dialog [(open)]="statusOpen" [kind]="statusKind()"
+  [title]="statusKind() === 'offline' ? 'لا يوجد اتصال بالإنترنت' : 'عذراً، حدث خطأ'"
+  [message]="statusKind() === 'offline' ? 'يرجى التحقق من اتصال الشبكة لديك والمحاولة مرة أخرى.' : 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.'"
+  actionText="إعادة المحاولة" (action)="retry()" (secondary)="goHome()" />

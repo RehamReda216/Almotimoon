@@ -1,6 +1,10 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { Kitchen, KitchenPortalService, KitchenProfileUpdate, MediaPipe, NotifyService, PageHeaderComponent, SessionService } from '../../../../libs';
+import { Kitchen, KitchenPortalService, KitchenProfileUpdate, MediaPipe, NotifyService, SessionService } from '../../../../libs';
+import { ButtonComponent } from '../../../../libs/ui/design/buttons/button.component';
+import { PasswordFieldComponent, TextFieldComponent, TextareaFieldComponent } from '../../../../libs/ui/design/forms/text-field.component';
+import { IconComponent } from '../../../../libs/ui/design/icons/icon.component';
+import { DASH_CARD, DashPageHeadComponent } from '../../../shared/dash-ui.components';
 
 const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 const PHONE_PATTERN = /^\+?[\d\s-]{7,20}$/;
@@ -14,7 +18,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-kitchen-profile',
   standalone: true,
-  imports: [ReactiveFormsModule, PageHeaderComponent, MediaPipe],
+  imports: [ReactiveFormsModule, MediaPipe, ButtonComponent, TextFieldComponent, TextareaFieldComponent, PasswordFieldComponent, IconComponent, DashPageHeadComponent],
   templateUrl: './kitchen-profile.component.html',
 })
 export class KitchenProfileComponent implements OnInit, OnDestroy {
@@ -23,6 +27,7 @@ export class KitchenProfileComponent implements OnInit, OnDestroy {
   private notify = inject(NotifyService);
   session = inject(SessionService);
 
+  readonly card = DASH_CARD;
   saving = signal(false);
   locating = signal(false);
   logoFile: File | null = null;

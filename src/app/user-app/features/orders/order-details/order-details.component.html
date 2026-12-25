@@ -1,114 +1,128 @@
-<section class="mx-4 md:mx-auto md:max-w-5xl py-4 font-tajawal" dir="rtl">
-  <a routerLink="/profile" [queryParams]="{ tab: 'orders' }" class="inline-flex items-center gap-2 text-primary-700 mb-6 hover:underline">
-    <i class="fas fa-arrow-right"></i> العودة إلى طلباتي
+<section class="mx-auto max-w-[1040px] px-4 pb-24 pt-8 font-tajawal text-primary-700 lg:pt-12">
+  <a routerLink="/profile" [queryParams]="{ tab: 'orders' }" class="mb-6 inline-flex items-center gap-2 text-[15px] font-bold text-primary-600 hover:text-primary-700 hover:underline">
+    <app-icon name="chevron-right" [size]="18" /> العودة إلى طلباتي
   </a>
 
   @if (loading()) {
-    <app-loader />
+    <div class="flex flex-col gap-6" aria-busy="true" aria-label="جاري التحميل">
+      <app-skeleton class="h-[60px] w-1/2 !rounded-xl" />
+      <app-skeleton class="h-[150px] !rounded-3xl" />
+      <app-skeleton class="h-[320px] !rounded-3xl" />
+    </div>
   } @else if (notFound() || !order()) {
-    <app-empty-state icon="fa-receipt" text="تعذر العثور على الطلب" />
+    <app-ds-empty title="تعذر العثور على الطلب" text="ربما تم حذف الطلب أو أن الرابط غير صحيح.">
+      <a appBtn size="md" routerLink="/profile" [queryParams]="{ tab: 'orders' }">طلباتي</a>
+    </app-ds-empty>
   } @else {
     @let o = order()!;
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+    <header class="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div>
-        <h1 class="text-3xl font-bold text-primary-800">تفاصيل الطلب</h1>
-        <p class="text-primary-600 mt-1 text-sm">رقم الطلب: <span dir="ltr">#{{ o._id.slice(-6).toUpperCase() }}</span> — {{ o.createdAt | arDate: 'datetime' }}</p>
+        <h1 class="text-[28px] font-bold leading-[42px] text-ink md:text-[34px] md:leading-[51px]">تفاصيل الطلب</h1>
+        <p class="pt-1 text-[14px] font-medium text-primary-500">
+          رقم الطلب: <span dir="ltr" class="font-bold text-primary-700">#{{ o._id.slice(-6).toUpperCase() }}</span> · {{ dateTime(o.createdAt) }}
+        </p>
       </div>
-      <app-badge [text]="labels[o.status]" [classes]="classes[o.status] + ' text-base px-4 py-1.5'" />
-    </div>
+      <app-pill [tone]="tones[o.status]" size="lg" dot class="self-start md:self-auto">{{ labels[o.status] }}</app-pill>
+    </header>
 
-    <!-- timeline -->
-    <div class="bg-secondary-50 rounded-3xl shadow-custom p-6 mb-6">
+    <!-- Timeline -->
+    <div class="mb-6 rounded-3xl border-[0.67px] border-primary-700/[.14] bg-page p-5 shadow-[inset_0_3px_3px_rgba(55,98,77,0.08),0_10px_24px_rgba(55,98,77,0.14)] md:p-6">
       @if (o.status === 'cancelled') {
-        <div class="flex items-center gap-3 text-red-700 font-bold">
-          <i class="fas fa-circle-xmark text-2xl"></i> تم إلغاء هذا الطلب
-        </div>
+        <p class="flex items-center gap-3 text-[18px] font-bold text-danger">
+          <app-icon name="x-circle" [size]="28" /> تم إلغاء هذا الطلب
+        </p>
       } @else {
-        <ol class="flex flex-col md:flex-row md:items-start gap-4 md:gap-0">
+        <ol class="flex flex-col gap-4 md:flex-row md:items-start md:gap-0" aria-label="مراحل الطلب">
           @for (s of flow; track s; let i = $index; let last = $last) {
-            <li class="flex md:flex-col items-center md:flex-1 gap-3 md:gap-2 relative">
-              <span class="size-10 rounded-full flex items-center justify-center font-bold shrink-0 z-10"
-                [ngClass]="i <= stepIndex() ? 'bg-primary-700 text-white' : 'bg-secondary-200 text-secondary-700'">
-                @if (i < stepIndex() || o.status === 'completed') { <i class="fas fa-check"></i> } @else { {{ i + 1 }} }
+            <li class="relative flex items-center gap-3 md:flex-1 md:flex-col md:gap-2" [attr.aria-current]="i === stepIndex() ? 'step' : null">
+              <span class="z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full text-[15px] font-bold transition"
+                [class]="i <= stepIndex() ? 'bg-primary-700 text-page shadow-[0_4px_12px_rgba(55,98,77,0.25)]' : 'bg-primary-100 text-primary-500'">
+                @if (i < stepIndex() || o.status === 'completed') { <app-icon name="check" [size]="18" /> } @else { {{ i + 1 }} }
               </span>
-              <span class="text-sm md:text-center" [ngClass]="i <= stepIndex() ? 'text-primary-800 font-bold' : 'text-neutral-500'">{{ labels[s] }}</span>
+              <span class="text-[14px] md:text-center" [class]="i <= stepIndex() ? 'font-bold text-primary-700' : 'font-medium text-muted'">{{ labels[s] }}</span>
               @if (!last) {
-                <span class="hidden md:block absolute top-5 left-[-50%] w-full h-1"
-                  [ngClass]="i < stepIndex() ? 'bg-primary-700' : 'bg-secondary-200'"></span>
+                <span class="absolute left-[-50%] top-5 hidden h-1 w-full rounded-full md:block" [class]="i < stepIndex() ? 'bg-primary-700' : 'bg-primary-100'" aria-hidden="true"></span>
               }
             </li>
           }
         </ol>
         @if (o.estimated_ready_time && (o.status === 'accepted' || o.status === 'preparing' || o.status === 'ready')) {
-          <p class="mt-5 text-primary-700">
-            <i class="fas fa-clock ms-1"></i>
-            @if (o.status === 'ready') { الطلب جاهز للاستلام منذ {{ o.estimated_ready_time | arDate: 'time' }} }
-            @else { الوقت المتوقع لجاهزية الطلب: {{ o.estimated_ready_time | arDate: 'datetime' }} }
+          <p class="mt-5 flex items-center gap-2 rounded-xl bg-primary-50 px-4 py-3 text-[15px] font-medium text-primary-700">
+            <app-icon name="clock" [size]="20" />
+            @if (o.status === 'ready') { الطلب جاهز للاستلام منذ {{ dateTime(o.estimated_ready_time) }} }
+            @else { الوقت المتوقع لجاهزية الطلب: {{ dateTime(o.estimated_ready_time) }} }
+          </p>
+        }
+        @if (o.status === 'pending') {
+          <p class="mt-5 flex items-center gap-2 rounded-xl bg-warning-soft px-4 py-3 text-[15px] font-medium text-warning">
+            <app-icon name="clock" [size]="20" /> أرسلنا طلبك إلى المطبخ، وسنخبرك فور قبوله.
           </p>
         }
         @if (o.status === 'picked_up') {
-          <p class="mt-5 text-primary-800 font-bold"><i class="fas fa-hand-holding-heart ms-1"></i> بعد توزيع الوجبات على مستحقيها، اضغط "تأكيد التوزيع".</p>
+          <p class="mt-5 flex items-center gap-2 rounded-xl bg-success-soft px-4 py-3 text-[15px] font-bold text-success">
+            <app-icon name="check-sm" [size]="20" /> بعد توزيع الوجبات على مستحقيها، اضغط "تأكيد التوزيع".
+          </p>
         }
       }
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <!-- items -->
-      <div class="md:col-span-2 bg-secondary-50 rounded-3xl shadow-custom p-6">
-        <h2 class="text-xl font-bold text-primary-800 mb-4">الوجبات</h2>
-        <div class="divide-y divide-secondary-200">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+      <!-- Items -->
+      <div class="rounded-3xl border-[0.67px] border-primary-700/[.14] bg-page p-5 shadow-[0_10px_24px_rgba(55,98,77,0.10)] md:col-span-2 md:p-6">
+        <h2 class="pb-3 text-[22px] font-bold leading-8 text-ink">الوجبات</h2>
+        <div class="divide-y divide-line">
           @for (item of o.items; track $index) {
-            <div class="flex items-center justify-between py-3 gap-3">
+            <div class="flex items-center justify-between gap-3 py-3">
               <div>
-                <p class="font-bold text-primary-900">{{ mealName(item) }}</p>
-                <p class="text-sm text-primary-600">{{ item.quantity | arNumber }} × {{ item.price | price }}</p>
+                <p class="text-[16px] font-bold text-primary-700">{{ mealName(item) }}</p>
+                <p class="text-[14px] text-primary-500">{{ item.quantity }} × {{ priceText(item.price) }}</p>
               </div>
-              <span class="font-bold text-primary-800">{{ item.subtotal | price }}</span>
+              <span class="text-[16px] font-bold text-primary-700">{{ priceText(item.subtotal) }}</span>
             </div>
           }
         </div>
-        <div class="border-t-2 border-primary-200 mt-2 pt-4 flex items-center justify-between">
-          <span class="text-lg font-bold text-primary-900">الإجمالي</span>
-          <span class="text-2xl font-bold text-primary-800">{{ o.total_price | price }}</span>
+        <div class="mt-2 flex items-center justify-between border-t-2 border-primary-100 pt-4">
+          <span class="text-[18px] font-bold text-ink">الإجمالي</span>
+          <span class="text-[24px] font-bold text-primary-700">{{ priceText(o.total_price) }}</span>
         </div>
-        <p class="mt-3 text-sm bg-secondary-100 text-primary-800 rounded-xl px-4 py-2">
-          <i class="fas fa-circle-info ms-1"></i> يُدفع للمطعم مباشرة عند الاستلام — لا توجد مدفوعات عبر المنصة.
+        <p class="mt-4 flex items-start gap-2 rounded-xl bg-primary-50 p-3 text-[14px] font-medium leading-6 text-primary-600">
+          <app-icon name="information-circle" [size]="20" class="mt-0.5 shrink-0" />
+          يُدفع للمطعم مباشرة عند الاستلام، ولا توجد مدفوعات عبر المنصة.
         </p>
         @if (o.special_instructions) {
           <div class="mt-4">
-            <p class="text-sm text-neutral-600 mb-1">ملاحظات للمطبخ</p>
-            <p class="text-primary-900 whitespace-pre-line">{{ o.special_instructions }}</p>
+            <p class="pb-1 text-field-label text-primary-500">ملاحظات للمطبخ</p>
+            <p class="whitespace-pre-line text-[15px] text-ink">{{ o.special_instructions }}</p>
           </div>
         }
       </div>
 
-      <!-- pickup -->
-      <div class="bg-secondary-50 rounded-3xl shadow-custom p-6 flex flex-col gap-3">
-        <h2 class="text-xl font-bold text-primary-800">مكان الاستلام</h2>
+      <!-- Pickup -->
+      <div class="flex flex-col gap-3 rounded-3xl border-[0.67px] border-primary-700/[.14] bg-page p-5 shadow-[0_10px_24px_rgba(55,98,77,0.10)] md:p-6">
+        <h2 class="text-[22px] font-bold leading-8 text-ink">مكان الاستلام</h2>
         @if (kitchen(); as k) {
-          <a [routerLink]="['/kitchens', k._id]" class="text-lg font-bold text-primary-900 hover:underline">{{ k.name_ar | ar: k.name_en }}</a>
+          <a [routerLink]="['/kitchens', k._id]" class="text-[18px] font-bold text-primary-700 hover:underline">{{ kitchenName() }}</a>
           @if (k.phone_number) {
-            <a [href]="'tel:' + k.phone_number" class="text-primary-700 hover:underline" dir="ltr">
-              <i class="fas fa-phone ms-1"></i> {{ k.phone_number }}
+            <a [href]="'tel:' + k.phone_number" class="flex items-center gap-2 text-[15px] text-primary-600 hover:underline">
+              <app-icon name="phone" [size]="18" /> <span dir="ltr">{{ k.phone_number }}</span>
             </a>
           }
           @if (k.location?.address || k.location?.city) {
-            <p class="text-primary-700"><i class="fas fa-map-marker-alt ms-1"></i> {{ k.location?.address }}@if (k.location?.address && k.location?.city) {، }{{ k.location?.city }}</p>
+            <p class="flex items-start gap-2 text-[15px] text-primary-600">
+              <app-icon name="info-location" [size]="18" class="mt-0.5 shrink-0" />
+              <span>{{ k.location?.address }}@if (k.location?.address && k.location?.city) {، }{{ k.location?.city }}</span>
+            </p>
           }
           @if (mapsUrl(); as url) {
-            <a [href]="url" target="_blank" rel="noopener" class="mt-1 text-center px-4 py-2 rounded-xl border border-primary-700 text-primary-700 font-bold hover:bg-primary-50">
-              <i class="fas fa-map-location-dot ms-1"></i> فتح في خرائط جوجل
-            </a>
+            <a appBtn="soft" size="md" [href]="url" target="_blank" rel="noopener" class="mt-1 !text-[14px]"><app-icon name="map-pin" [size]="20" /> الاتجاهات على خرائط جوجل</a>
           }
         }
         <div class="mt-auto flex flex-col gap-2 pt-4">
           @if (o.status === 'picked_up') {
-            <button type="button" (click)="confirmDelivery(o)" [disabled]="busy()"
-              class="px-4 py-3 rounded-xl bg-primary-800 text-white font-bold disabled:opacity-50">تأكيد التوزيع</button>
+            <button appBtn block [loading]="busy()" (click)="confirmDelivery(o)">تأكيد التوزيع</button>
           }
           @if (canCancel(o)) {
-            <button type="button" (click)="cancel(o)" [disabled]="busy()"
-              class="px-4 py-3 rounded-xl border border-red-600 text-red-700 font-bold hover:bg-red-50 disabled:opacity-50">إلغاء الطلب</button>
+            <button appBtn="danger-outline" block [disabled]="busy()" (click)="cancel(o)">إلغاء الطلب</button>
           }
         </div>
       </div>

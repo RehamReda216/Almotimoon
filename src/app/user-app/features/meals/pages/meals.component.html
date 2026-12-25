@@ -1,101 +1,80 @@
-<div class="my-10 mx-s md:mx-md lg:mx-l m-auto font-tajawal">
-  <div class="flex justify-center p-2.5">
-    <div class="lg:text-5xl text-2xl text-center text-primary-800">
-      <p class="leading-normal font-bold">
-        "اختر وجبة من مطاعمنا ومطابخنا الشريكة، واستلمها لتطعم بها من يحتاجها بكرامة واحترام"
-        <span class="text-primary-600">اكتشف الوجبات المتاحة اليوم</span>
-        وكن جزءًا من الخير
-      </p>
-    </div>
-  </div>
-
-  <!-- Search & filters -->
-  <section id="meals-grid" class="scroll-mt-52 my-10">
-    <div class="flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between mb-4">
-      <div class="relative w-full md:w-96">
-        <i class="fas fa-search absolute top-1/2 -translate-y-1/2 right-4 text-primary-400"></i>
-        <input type="search" [(ngModel)]="search" (ngModelChange)="onSearch($event)" placeholder="ابحث عن وجبة..."
-          class="w-full rounded-2xl border border-secondary-300 bg-white py-3 pr-11 pl-4 focus:border-primary-600 focus:ring-0" />
-      </div>
-      <a routerLink="/kitchens" class="text-primary-700 font-bold hover:underline">
-        <i class="fas fa-store ms-1"></i> تصفح حسب المطبخ
-      </a>
-    </div>
-
-    @if (categories().length) {
-      <div class="flex flex-wrap gap-2 mb-6">
-        <button type="button" (click)="selectCategory(null)"
-          class="px-4 py-1.5 rounded-full border text-sm transition"
-          [class.bg-primary-700]="!category()" [class.text-white]="!category()" [class.border-primary-700]="!category()"
-          [class.border-primary-300]="category()" [class.text-primary-700]="category()">الكل</button>
-        @for (c of categories(); track c) {
-          <button type="button" (click)="selectCategory(c)"
-            class="px-4 py-1.5 rounded-full border text-sm transition"
-            [class.bg-primary-700]="category() === c" [class.text-white]="category() === c" [class.border-primary-700]="category() === c"
-            [class.border-primary-300]="category() !== c" [class.text-primary-700]="category() !== c">{{ c }}</button>
-        }
-      </div>
-    }
-
-    @if (loading()) {
-      <app-loader />
-    } @else {
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        @for (meal of meals(); track meal._id) {
-          <app-meal-card [meal]="meal" />
-        } @empty {
-          <div class="sm:col-span-2 lg:col-span-3">
-            <app-empty-state icon="fa-utensils" [text]="search || category() ? 'لا توجد وجبات مطابقة لبحثك' : 'لا توجد وجبات متاحة حالياً'" />
-          </div>
-        }
-      </div>
-      <app-pagination [pagination]="pagination()" (pageChange)="changePage($event)" />
-    }
-
-    <p class="mt-6 text-center text-primary-600 text-sm">
-      <i class="fas fa-circle-info ms-1"></i>
-      الدفع للمطعم مباشرة عند الاستلام — المنصة لا تتعامل بالأموال ولا تقدم خدمة توصيل.
+<div class="font-tajawal">
+  <!-- Hero -->
+  <section class="container-content px-[28px] pt-11 text-center md:px-8 md:pt-[52px] lg:px-[56px] lg:pt-[72px]">
+    <p class="text-[24px] font-bold leading-9 text-ink md:text-[48px] md:leading-[72px]">
+      "نوفّر وجبات غذائية متوازنة يوميًا مجانًا، لكل من يحتاج هدفنا أن يصل الطعام لكل محتاج بكرامة واحترام"
+      <span class="text-primary-600">اكتشف كيف نطعم المحتاجين يوميًا</span>
+      وكيف يمكنك أن تكون جزءًا من الخير
     </p>
   </section>
 
-  <!-- Info Cards -->
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-2 my-6">
-    @for (data of infoData; track data.id) {
-      <div class="max-w-lg w-full mx-auto rounded-3xl shadow-xl drop-shadow-xl border overflow-hidden bg-secondary-50">
-        <div class="flex items-center justify-center mb-4">
-          <p class="my-4 text-3xl font-bold text-primary-700">{{ data.headline }}</p>
-        </div>
-        <img class="object-cover w-full h-64" [src]="data.img_url" alt="" />
-        <div class="my-3 px-2.5 py-5">
-          <ul class="flex flex-col gap-4 text-2xl text-primary-700">
-            @for (s of data.sentences; track s) { <li>{{ s }}</li> }
-          </ul>
-        </div>
+  <!-- Meals carousel -->
+  <section id="meals-list" class="container-content scroll-mt-6 px-4 pt-8 md:pt-10" aria-label="الوجبات المتاحة">
+    @if (loading()) {
+      <div class="mx-auto grid w-fit grid-cols-1 gap-x-4 gap-y-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-5" aria-busy="true" aria-label="جاري تحميل الوجبات">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <app-skeleton class="h-[393px] w-[280px] !rounded-[25px] md:w-[278px] lg:h-[402px] lg:w-[380px]"
+            [class.hidden]="i > perView()" />
+        }
       </div>
-    }
-  </div>
-
-  <div class="flex justify-center py-2.5 md:px-7 lg:px-0 mx-s md:mx-md lg:mx-l m-auto">
-    <div class="lg:text-5xl md:text-4xl text-2xl text-center text-primary-800">
-      <p class="leading-normal font-bold">
-        ليس مجرد وجبة، بل رسالة حب وكرامة تصل لمن هو في أمسّ الحاجة
-        <span class="text-primary-600">ساهم اليوم</span>
-        <br />
-        وكن سببًا في سدّ جوع محتاج
-      </p>
-    </div>
-  </div>
-  <div class="flex justify-center items-center">
-    @if (session.isLoggedIn()) {
-      <button type="button" (click)="scrollToGrid()"
-        class="w-11/12 md:w-5/12 text-secondary-50 text-2xl bg-primary-700 hover:bg-primary-600 transition-all duration-200 font-bold border border-primary-700 rounded-xl text-center p-2.5">
-        شارك في الإطعام
-      </button>
+    } @else if (error()) {
+      <app-ds-empty title="تعذر تحميل الوجبات" text="حدث خطأ أثناء تحميل الوجبات، حاول مرة أخرى.">
+        <button appBtn size="md" (click)="load()">إعادة المحاولة</button>
+      </app-ds-empty>
+    } @else if (!meals().length) {
+      <app-ds-empty title="لا توجد وجبات متاحة حاليًا" text="تابعنا، سنضيف وجبات جديدة من مطابخنا الشريكة قريبًا." />
     } @else {
-      <a routerLink="/auth/register"
-        class="w-11/12 md:w-5/12 text-secondary-50 text-2xl bg-primary-700 hover:bg-primary-600 transition-all duration-200 font-bold border border-primary-700 rounded-xl text-center p-2.5">
-        انضم وشارك في الإطعام
-      </a>
+      <div class="flex items-center justify-center gap-3 md:gap-8 lg:gap-3">
+        <button type="button" class="grid h-10 w-6 shrink-0 place-items-center text-ink transition hover:text-primary-600 disabled:invisible"
+          aria-label="الوجبات السابقة" [disabled]="pages().length < 2" (click)="go(-1)">
+          <app-icon name="chevron-right" [size]="24" [stroke]="2" />
+        </button>
+        <div class="grid grid-cols-1 gap-x-4 gap-y-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-5" aria-live="polite">
+          @for (meal of current(); track meal._id) {
+            <app-meal-card class="w-[280px] md:w-[278px] lg:w-[380px]" [meal]="meal" />
+          }
+        </div>
+        <button type="button" class="grid h-10 w-6 shrink-0 place-items-center text-ink transition hover:text-primary-600 disabled:invisible"
+          aria-label="الوجبات التالية" [disabled]="pages().length < 2" (click)="go(1)">
+          <app-icon name="chevron-left" [size]="24" [stroke]="2" />
+        </button>
+      </div>
+      @if (pages().length > 1) {
+        <p class="sr-only" aria-live="polite">الصفحة {{ page() + 1 }} من {{ pages().length }}</p>
+      }
     }
-  </div>
+  </section>
+
+  <!-- Distribution places / donation impact -->
+  <section class="container-content grid grid-cols-1 gap-6 px-4 pt-10 md:grid-cols-2 md:gap-[26px] md:px-8 lg:px-0">
+    <article class="flex flex-col rounded-[30px] bg-page pb-5 shadow-[0_4px_4px_rgba(55,98,77,0.30),inset_0_2px_2px_rgba(55,98,77,0.30)]">
+      <h2 class="pt-5 text-center text-[32px] font-bold leading-[38px] text-primary-700">أماكن التوزيع</h2>
+      <img src="assets/design/meals/distribution.jpg" alt="دبوس موقع على خريطة فوق هاتف" class="mt-6 h-[286px] w-full rounded-10 object-cover" loading="lazy" />
+      <ul class="flex flex-col gap-6 px-[18px] py-5 lg:px-[34px]">
+        @for (p of places; track p) { <li class="text-[24px] font-medium leading-[29px] text-primary-700">{{ p }}</li> }
+      </ul>
+    </article>
+    <article class="flex flex-col rounded-[30px] bg-page pb-5 shadow-[0_4px_4px_rgba(55,98,77,0.30),inset_0_2px_2px_rgba(55,98,77,0.30)]">
+      <h2 class="pt-5 text-center text-[32px] font-bold leading-[38px] text-primary-700">أثر تبرعك</h2>
+      <img src="assets/design/meals/volunteer.jpg" alt="متطوع يرتدي قميص التطوع في موقع التوزيع" class="mt-6 h-[286px] w-full rounded-10 object-cover" loading="lazy" />
+      <ul class="flex flex-col gap-6 px-[18px] py-5 lg:px-[34px]">
+        @for (s of impact; track s) { <li class="text-[24px] font-medium leading-[29px] text-primary-700">{{ s }}</li> }
+      </ul>
+    </article>
+  </section>
+
+  <!-- Closing call to action -->
+  <section class="container-content flex flex-col items-center gap-2 px-9 pb-12 pt-8 text-center md:px-[90px] md:pt-10 lg:px-[92px]">
+    <p class="text-[32px] font-bold leading-[48px] text-ink md:text-[40px] md:leading-[60px] lg:text-[48px] lg:leading-[72px]">
+      ليس مجرد وجبة، بل رسالة حب وكرامة تصل لمن هو في أمسّ الحاجة
+      <span class="text-primary-600">ساهم اليوم</span>
+      <br />
+      وكن سببًا في سدّ جوع محتاج
+    </p>
+    @if (session.isLoggedIn()) {
+      <button appBtn class="!h-11 w-full lg:w-[607px]" (click)="scrollToMeals()">شارك في الإطعام</button>
+    } @else {
+      <a appBtn class="!h-11 w-full lg:w-[607px]" routerLink="/auth/register">شارك في الإطعام</a>
+    }
+  </section>
 </div>

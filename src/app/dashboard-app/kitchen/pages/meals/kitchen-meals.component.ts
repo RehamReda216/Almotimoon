@@ -1,15 +1,24 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
-  ArTextPipe, ConfirmService, EmptyStateComponent, FirstImagePipe, KitchenPortalService, LoaderComponent, Meal,
-  MealPayload, MinutesPipe, ModalComponent, NotifyService, PageHeaderComponent, PricePipe, ar,
+  ArTextPipe, ConfirmService, FirstImagePipe, KitchenPortalService, Meal,
+  MealPayload, MinutesPipe, NotifyService, PricePipe, ar,
   AttachmentChanges, AttachmentsEditorComponent,
 } from '../../../../libs';
+import { ButtonComponent } from '../../../../libs/ui/design/buttons/button.component';
+import { DialogComponent } from '../../../../libs/ui/design/dialog/dialog.component';
+import { DsEmptyStateComponent } from '../../../../libs/ui/design/display/display.components';
+import { CheckboxComponent } from '../../../../libs/ui/design/forms/choice-controls.component';
+import { TextFieldComponent, TextareaFieldComponent } from '../../../../libs/ui/design/forms/text-field.component';
+import { IconComponent } from '../../../../libs/ui/design/icons/icon.component';
+import { DASH_CARD, DashBadgeComponent, DashErrorComponent, DashPageHeadComponent, DashSkeletonComponent } from '../../../shared/dash-ui.components';
 
 @Component({
   selector: 'app-kitchen-meals',
   standalone: true,
-  imports: [ReactiveFormsModule, AttachmentsEditorComponent, LoaderComponent, EmptyStateComponent, ModalComponent, PageHeaderComponent, PricePipe, MinutesPipe, FirstImagePipe, ArTextPipe],
+  imports: [ReactiveFormsModule, AttachmentsEditorComponent, PricePipe, MinutesPipe, FirstImagePipe, ArTextPipe, ButtonComponent, DialogComponent,
+    DsEmptyStateComponent, CheckboxComponent, TextFieldComponent, TextareaFieldComponent, IconComponent, DashBadgeComponent, DashErrorComponent,
+    DashPageHeadComponent, DashSkeletonComponent],
   templateUrl: './kitchen-meals.component.html',
 })
 export class KitchenMealsComponent implements OnInit, OnDestroy {
@@ -18,7 +27,9 @@ export class KitchenMealsComponent implements OnInit, OnDestroy {
   private notify = inject(NotifyService);
   private fb = inject(FormBuilder);
 
+  readonly card = DASH_CARD;
   meals = signal<Meal[]>([]);
+  error = signal(false);
   loading = signal(true);
   busyId = signal<string | null>(null);
 
@@ -51,9 +62,10 @@ export class KitchenMealsComponent implements OnInit, OnDestroy {
 
   load(): void {
     this.loading.set(true);
+    this.error.set(false);
     this.portal.myMeals().subscribe({
       next: res => { this.meals.set(res.items); this.loading.set(false); },
-      error: err => { this.notify.error(err); this.loading.set(false); },
+      error: err => { this.notify.error(err); this.error.set(true); this.loading.set(false); },
     });
   }
 
@@ -77,6 +89,10 @@ export class KitchenMealsComponent implements OnInit, OnDestroy {
     });
     this.resetFiles();
     this.formOpen.set(true);
+  }
+
+  onDialogOpen(open: boolean): void {
+    if (!open) this.closeForm();
   }
 
   closeForm(): void {

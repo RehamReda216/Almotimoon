@@ -18,7 +18,7 @@ interface Preview {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FieldFrameComponent, IconComponent],
   template: `
-    <app-field-frame [label]="label()" [for]="id" [required]="isRequired()" [hint]="hint()" [error]="localError() || errorText()" [variant]="variant()">
+    <app-field-frame [label]="label()" [for]="id" [required]="showAsterisk()" [hint]="hint()" [error]="localError() || errorText()" [variant]="variant()">
       <label [attr.for]="id"
         class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-6 text-center transition"
         [class]="dragging() ? 'border-primary-600 bg-primary-50' : (localError() || hasError()) ? 'border-danger bg-page' : 'border-primary-300 bg-page hover:border-primary-600 hover:bg-primary-50/60'"

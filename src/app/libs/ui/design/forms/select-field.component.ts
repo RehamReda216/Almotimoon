@@ -27,7 +27,7 @@ export interface SelectOption<T = string> {
   imports: [FieldFrameComponent, IconComponent],
   host: { class: 'block', '(document:click)': 'onDocClick($event)' },
   template: `
-    <app-field-frame [label]="label()" [for]="id" [required]="isRequired()" [hint]="hint()" [error]="errorText()" [variant]="variant()">
+    <app-field-frame [label]="label()" [for]="id" [required]="showAsterisk()" [hint]="hint()" [error]="errorText()" [variant]="variant()">
       <div class="relative">
         <button #trigger type="button" [id]="id" [class]="triggerClasses()" [disabled]="isDisabled()"
           aria-haspopup="listbox" [attr.aria-expanded]="open()" [attr.aria-controls]="id + '-list'"
@@ -49,7 +49,7 @@ export interface SelectOption<T = string> {
             }
             @default {
               @if (icon()) { <app-icon [name]="icon()!" [size]="19" class="text-[#6D8F7D]" /> }
-              <span class="flex-1 truncate text-right" [class.text-primary-500]="!selectedLabel()">{{ selectedLabel() || placeholder() }}</span>
+              <span class="flex-1 truncate text-right" [style.color]="selectedLabel() ? null : (variant() === 'auth' ? '#AAA9A3' : '#709E87')">{{ selectedLabel() || placeholder() }}</span>
               <app-icon name="chevron-down" [size]="18" class="text-primary-700 transition-transform" [class.rotate-180]="open()" />
             }
           }

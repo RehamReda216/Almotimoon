@@ -71,6 +71,7 @@ module.exports = {
       fontFamily: {
         tajawal: ["Tajawal", "sans-serif"],
         roboto: ["Roboto", "Tajawal", "sans-serif"],
+        almarai: ["Almarai", "Tajawal", "sans-serif"],
       },
       // Named after the Figma text styles. Usage: class="text-h2", "text-paragraph2" ...
       fontSize: {

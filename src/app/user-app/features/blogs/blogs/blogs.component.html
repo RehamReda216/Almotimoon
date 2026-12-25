@@ -1,50 +1,41 @@
-<div class="mx-s md:mx-md lg:mx-l my-8 font-tajawal text-primary-800">
-  <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-10">
-    <div class="text-center md:text-right">
-      <h1 class="text-3xl md:text-5xl font-bold mb-2">المدونة</h1>
-      <p class="text-primary-600 text-lg">قصص الخير، وأخبار التجمعات، وتأملات في فضل الإطعام</p>
+<section class="mx-auto w-full max-w-content pb-10 pt-[44px] font-tajawal md:pt-10" aria-label="المدونة">
+  <h1 class="sr-only">المدونة</h1>
+
+  @if (canWrite()) {
+    <div class="no-print mb-6 flex justify-end px-2.5 md:px-8 lg:px-[100px]">
+      <a appBtn size="sm" routerLink="/studio/blogs/new" class="gap-2"><app-icon name="pencil" [size]="18" /> مقال جديد</a>
     </div>
-    @if (canWrite()) {
-      <a routerLink="/studio/blogs/new" class="px-6 py-3 rounded-xl bg-primary-800 text-white font-bold hover:bg-primary-700">
-        <i class="fas fa-pen ms-1"></i> مقال جديد
-      </a>
-    }
-  </div>
+  }
 
   @if (loading()) {
-    <app-loader />
-  } @else {
-    @if (featured(); as f) {
-      <a [routerLink]="['/blogs', f._id]" class="group grid grid-cols-1 lg:grid-cols-2 gap-6 bg-secondary-50 rounded-3xl shadow-custom overflow-hidden mb-10">
-        <img [src]="cover(f)" alt="" class="w-full h-64 lg:h-full object-cover" />
-        <div class="p-6 lg:p-10 flex flex-col justify-center gap-4">
-          <span class="text-sm text-primary-500">{{ (f.date || f.createdAt) | arDate }}@if (f.hijri_date) { · {{ f.hijri_date }} }</span>
-          <h2 class="text-2xl lg:text-4xl font-bold group-hover:underline">{{ f.title_ar | ar: f.title_en }}</h2>
-          <p class="text-lg text-primary-700 line-clamp-4">{{ f.excerpt_ar | ar: f.excerpt_en }}</p>
-          <span class="font-bold text-primary-600">اقرأ المزيد <i class="fas fa-arrow-left"></i></span>
+    <div class="flex flex-col gap-8 md:px-8 lg:px-[100px]" aria-busy="true" aria-label="جاري تحميل المقالات">
+      @for (i of [1, 2]; track i) {
+        <app-skeleton class="h-[289px] w-full md:h-[598px]" />
+        <div class="flex flex-col gap-4 px-2.5 md:px-5">
+          <app-skeleton shape="text" class="h-10 w-2/3" />
+          <app-skeleton shape="text" class="h-8 w-full" />
+          <app-skeleton shape="text" class="h-8 w-11/12" />
+          <app-skeleton shape="text" class="h-8 w-4/5" />
         </div>
-      </a>
-    }
-
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      @for (b of rest(); track b._id) {
-        <a [routerLink]="['/blogs', b._id]" class="group flex flex-col bg-white rounded-3xl shadow overflow-hidden hover:-translate-y-1 transition-transform">
-          <img [src]="cover(b)" alt="" class="w-full h-52 object-cover" loading="lazy" />
-          <div class="p-5 flex flex-col gap-2 flex-1">
-            <span class="text-xs text-primary-500">{{ (b.date || b.createdAt) | arDate }}</span>
-            <h3 class="text-xl font-bold group-hover:underline line-clamp-2">{{ b.title_ar | ar: b.title_en }}</h3>
-            <p class="text-primary-700 line-clamp-3">{{ b.excerpt_ar | ar: b.excerpt_en }}</p>
-            <span class="mt-auto pt-2 text-sm font-bold text-primary-600">اقرأ المزيد <i class="fas fa-arrow-left"></i></span>
-          </div>
-        </a>
-      } @empty {
-        @if (!featured()) {
-          <div class="md:col-span-2 lg:col-span-3">
-            <app-empty-state icon="fa-newspaper" text="لا توجد مقالات بعد" />
-          </div>
-        }
       }
     </div>
-    <app-pagination [pagination]="pagination()" (pageChange)="changePage($event)" />
+  } @else if (error()) {
+    <app-ds-empty icon="exclamation-triangle" title="تعذر تحميل المقالات" [text]="error()!">
+      <button appBtn size="sm" type="button" (click)="load(pagination()?.page ?? 1)">إعادة المحاولة</button>
+    </app-ds-empty>
+  } @else {
+    <div class="flex flex-col gap-[44px] md:gap-10">
+      @for (b of blogs(); track b._id; let last = $last) {
+        <app-blog-article [blog]="b" />
+        @if (!last) {
+          <hr class="hidden h-[3px] border-0 bg-primary-700 shadow-[0_4px_15px_rgba(0,0,0,0.25)] lg:block" />
+        }
+      } @empty {
+        <app-ds-empty title="لا توجد مقالات بعد" text="ترقبوا قصص الخير وأخبار التجمعات قريبًا." />
+      }
+    </div>
+    @if ((pagination()?.total_pages ?? 1) > 1) {
+      <app-ds-pagination class="mt-10 block" [page]="pagination()!.page" [totalPages]="pagination()!.total_pages" (pageChange)="changePage($event)" />
+    }
   }
-</div>
+</section>

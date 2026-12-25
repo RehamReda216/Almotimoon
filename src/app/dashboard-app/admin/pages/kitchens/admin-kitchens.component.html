@@ -1,110 +1,104 @@
-<app-page-header title="المطابخ" subtitle="مراجعة طلبات التسجيل وإدارة حسابات المطاعم والمطابخ" />
+<dash-page-head title="المطابخ" subtitle="مراجعة طلبات التسجيل وإدارة حسابات المطاعم والمطابخ">
+  <dash-export-menu [disabled]="!kitchens().length" (export)="export($event)" />
+</dash-page-head>
 
-<div class="bg-white rounded-3xl shadow-custom p-4 md:p-6">
-  <div class="flex flex-col lg:flex-row gap-3 lg:items-center mb-4">
-    <div class="flex flex-wrap gap-2">
-      @for (t of tabs; track t.value) {
-        <button type="button" (click)="setTab(t.value)"
-          class="px-4 py-2 rounded-xl border font-bold transition"
-          [class.bg-primary-800]="tab() === t.value" [class.text-white]="tab() === t.value" [class.border-primary-800]="tab() === t.value"
-          [class.border-secondary-300]="tab() !== t.value" [class.text-primary-700]="tab() !== t.value">{{ t.label }}</button>
-      }
-    </div>
-    <div class="relative flex-1">
-      <i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-primary-400"></i>
-      <input type="search" placeholder="ابحث بالاسم أو البريد أو المدينة" (input)="onSearch($any($event.target).value)"
-        class="w-full rounded-xl border border-secondary-300 bg-secondary-50 pr-10 pl-3 py-2.5 focus:border-primary-600 focus:ring-0" />
-    </div>
-  </div>
+<div [class]="card + ' mt-5 px-5 py-4'">
+  <dash-search placeholder="ابحث بالاسم أو البريد أو المدينة..." (search)="onSearch($event)" />
+  <dash-filter-pills class="pt-4" [options]="pills" [value]="tab()" (changed)="setTab($any($event))" />
+</div>
 
+<div class="mt-5">
   @if (loading()) {
-    <app-loader />
+    <div class="grid grid-cols-1 gap-3">@for (i of [1, 2, 3]; track i) { <dash-skel class="h-28" /> }</div>
+  } @else if (error()) {
+    <dash-error (retry)="load()" />
   } @else if (!kitchens().length) {
-    <app-empty-state icon="fa-store" [text]="tab() === 'pending' ? 'لا توجد طلبات بانتظار المراجعة' : 'لا توجد مطابخ'" />
+    <div [class]="card"><app-ds-empty [title]="tab() === 'pending' ? 'لا توجد طلبات بانتظار المراجعة' : 'لا توجد مطابخ'" /></div>
   } @else {
-    <ul class="divide-y divide-secondary-100">
+    <ul class="grid grid-cols-1 gap-3">
       @for (k of kitchens(); track k._id) {
-        <li class="py-4 flex flex-col xl:flex-row gap-4 xl:items-center">
-          <button type="button" class="flex items-center gap-3 flex-1 min-w-0 text-right" (click)="openDetails(k)">
-            <img [src]="k.profilePicture | media: 'assets/img/icons/Heart logo.png'" alt="" class="w-14 h-14 rounded-2xl object-cover bg-secondary-100 shrink-0" />
+        <li [class]="card + ' flex flex-col gap-4 p-4 xl:flex-row xl:items-center'">
+          <button type="button" class="flex min-w-0 flex-1 items-center gap-3 text-start" (click)="openDetails(k)">
+            <img [src]="k.profilePicture | media: 'assets/design/brand/heart-logo.svg'" alt="" class="h-14 w-14 shrink-0 rounded-[16px] bg-[#F7F4EA] object-cover" />
             <div class="min-w-0">
-              <p class="font-bold text-primary-800 truncate">{{ k.name_ar }} @if (k.name_en) { <span class="text-primary-500 font-normal">· {{ k.name_en }}</span> }</p>
-              <p class="text-sm text-primary-600 truncate" dir="ltr">{{ k.email }} · {{ k.phone_number }}</p>
-              <p class="text-xs text-primary-500 truncate">
+              <p class="truncate text-[15px] font-bold leading-[22px] text-ink-dash">{{ k.name_ar }} @if (k.name_en) { <span class="text-[13px] font-normal text-[#7A9E8A]">· {{ k.name_en }}</span> }</p>
+              <p class="truncate text-[12px] text-primary-600" dir="ltr">{{ k.email }} · {{ k.phone_number }}</p>
+              <p class="truncate text-[11px] text-[#7A9E8A]">
                 @if (k.manager_name) { المسؤول: {{ k.manager_name }} · }
-                {{ k.location?.city }} {{ k.location?.address ? '— ' + k.location?.address : '' }} · سجّل {{ k.createdAt | arDate }}
+                {{ k.location?.city }} {{ k.location?.address ? '— ' + k.location?.address : '' }} · سجّل {{ k.createdAt | arDateFmt: 'gregorian' }}
               </p>
               @if (k.approval_status === 'rejected' && k.rejection_reason) {
-                <p class="text-xs text-red-700 mt-1">سبب الرفض: {{ k.rejection_reason }}</p>
+                <p class="mt-1 text-[11px] text-[#E53935]">سبب الرفض: {{ k.rejection_reason }}</p>
               }
             </div>
           </button>
           <div class="flex flex-wrap items-center gap-2">
-            @if (k.approval_status) { <app-badge [text]="approvalLabels[k.approval_status]" [classes]="approvalClasses[k.approval_status]" /> }
-            @if (!k.is_active) { <app-badge text="موقوف" classes="bg-gray-200 text-gray-700" /> }
+            @if (k.approval_status) { <dash-badge [tone]="approvalTones[k.approval_status]">{{ approvalLabels[k.approval_status] }}</dash-badge> }
+            @if (!k.is_active) { <dash-badge tone="gray">موقوف</dash-badge> }
             @if (k.approval_status !== 'approved') {
-              <button type="button" (click)="approve(k)" [disabled]="busyId() === k._id"
-                class="px-3 py-1.5 rounded-lg bg-primary-800 text-white hover:bg-primary-700 disabled:opacity-50"><i class="fas fa-check ms-1"></i> تفعيل</button>
+              <button appBtn size="xs" shape="pill" type="button" (click)="approve(k)" [disabled]="busyId() === k._id"><app-icon name="check-sm" [size]="12" /> تفعيل</button>
             }
             @if (k.approval_status !== 'rejected') {
-              <button type="button" (click)="reject(k)" [disabled]="busyId() === k._id"
-                class="px-3 py-1.5 rounded-lg border border-red-600 text-red-700 hover:bg-red-50 disabled:opacity-50"><i class="fas fa-xmark ms-1"></i> رفض</button>
+              <button appBtn="danger-outline" size="xs" shape="pill" type="button" (click)="reject(k)" [disabled]="busyId() === k._id"><app-icon name="x-mark" [size]="12" /> رفض</button>
             }
-            <button type="button" (click)="toggleActive(k)" [disabled]="busyId() === k._id"
-              class="px-3 py-1.5 rounded-lg border border-secondary-400 text-primary-700 hover:bg-secondary-100 disabled:opacity-50">
+            <button appBtn="soft" size="xs" shape="pill" type="button" (click)="toggleActive(k)" [disabled]="busyId() === k._id">
               {{ k.is_active ? 'إيقاف الحساب' : 'تنشيط الحساب' }}
             </button>
           </div>
         </li>
       }
     </ul>
-    <app-pagination [pagination]="pagination()" (pageChange)="load($event)" />
+    @if (pagination(); as p) {
+      <app-ds-pagination class="mt-6 block" [page]="p.page" [totalPages]="p.total_pages" (pageChange)="load($event)" />
+    }
   }
 </div>
 
-<app-modal [open]="!!details()" title="بيانات المطبخ" size="lg" (closed)="details.set(null)">
+<app-dialog [open]="!!details()" (openChange)="!$event && details.set(null)" title="بيانات المطبخ" size="lg">
   @if (details(); as k) {
     @if (k.coverImage?.url) {
-      <img [src]="k.coverImage | media" alt="" class="w-full h-40 object-cover rounded-2xl mb-4" />
+      <img [src]="k.coverImage | media" alt="" class="mb-4 h-40 w-full rounded-[18px] object-cover" />
     }
-    <div class="flex items-center gap-4 mb-4">
-      <img [src]="k.profilePicture | media: 'assets/img/icons/Heart logo.png'" alt="" class="w-20 h-20 rounded-2xl object-cover bg-secondary-100" />
+    <div class="mb-4 flex items-center gap-4">
+      <img [src]="k.profilePicture | media: 'assets/design/brand/heart-logo.svg'" alt="" class="h-20 w-20 rounded-[18px] bg-[#F7F4EA] object-cover" />
       <div>
-        <p class="text-xl font-bold text-primary-800">{{ k.name_ar }}</p>
-        <p class="text-primary-600">{{ k.name_en }}</p>
-        <div class="flex gap-2 mt-1">
-          @if (k.approval_status) { <app-badge [text]="approvalLabels[k.approval_status]" [classes]="approvalClasses[k.approval_status]" /> }
-          @if (!k.is_active) { <app-badge text="موقوف" classes="bg-gray-200 text-gray-700" /> }
+        <p class="text-[18px] font-bold text-ink-dash">{{ k.name_ar }}</p>
+        <p class="text-[13px] text-primary-600">{{ k.name_en }}</p>
+        <div class="mt-1 flex gap-2">
+          @if (k.approval_status) { <dash-badge [tone]="approvalTones[k.approval_status]">{{ approvalLabels[k.approval_status] }}</dash-badge> }
+          @if (!k.is_active) { <dash-badge tone="gray">موقوف</dash-badge> }
         </div>
       </div>
     </div>
-    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-primary-800">
-      <div><dt class="text-xs text-primary-500">البريد</dt><dd dir="ltr" class="text-right">{{ k.email }}</dd></div>
-      <div><dt class="text-xs text-primary-500">الهاتف</dt><dd dir="ltr" class="text-right">{{ k.phone_number || '—' }}</dd></div>
-      <div><dt class="text-xs text-primary-500">المسؤول</dt><dd>{{ k.manager_name || '—' }}</dd></div>
-      <div><dt class="text-xs text-primary-500">المدينة / الدولة</dt><dd>{{ k.location?.city || '—' }} / {{ k.location?.country || '—' }}</dd></div>
-      <div class="sm:col-span-2"><dt class="text-xs text-primary-500">العنوان</dt><dd>{{ k.location?.address || '—' }}</dd></div>
+    <dl class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div class="rounded-[16px] border-[0.67px] border-[rgba(55,98,77,0.09)] bg-[#FAF9F4] px-3 py-2.5"><dt class="text-[11px] font-medium text-[#7A9E8A]">البريد</dt><dd dir="ltr" class="text-right text-[13px] font-bold">{{ k.email }}</dd></div>
+      <div class="rounded-[16px] border-[0.67px] border-[rgba(55,98,77,0.09)] bg-[#FAF9F4] px-3 py-2.5"><dt class="text-[11px] font-medium text-[#7A9E8A]">الهاتف</dt><dd dir="ltr" class="text-right text-[13px] font-bold">{{ k.phone_number || '—' }}</dd></div>
+      <div class="rounded-[16px] border-[0.67px] border-[rgba(55,98,77,0.09)] bg-[#FAF9F4] px-3 py-2.5"><dt class="text-[11px] font-medium text-[#7A9E8A]">المسؤول</dt><dd class="text-[13px] font-bold">{{ k.manager_name || '—' }}</dd></div>
+      <div class="rounded-[16px] border-[0.67px] border-[rgba(55,98,77,0.09)] bg-[#FAF9F4] px-3 py-2.5"><dt class="text-[11px] font-medium text-[#7A9E8A]">المدينة / الدولة</dt><dd class="text-[13px] font-bold">{{ k.location?.city || '—' }} / {{ k.location?.country || '—' }}</dd></div>
+      <div class="rounded-[16px] border-[0.67px] border-[rgba(55,98,77,0.09)] bg-[#FAF9F4] px-3 py-2.5 sm:col-span-2"><dt class="text-[11px] font-medium text-[#7A9E8A]">العنوان</dt><dd class="text-[13px] font-bold">{{ k.location?.address || '—' }}</dd></div>
       @if (k.location?.latitude && k.location?.longitude) {
         <div class="sm:col-span-2">
-          <a class="text-primary-700 underline" target="_blank" rel="noopener"
+          <a class="inline-flex items-center gap-1 text-[13px] font-bold text-primary-600 underline" target="_blank" rel="noopener"
             [href]="'https://www.google.com/maps?q=' + k.location?.latitude + ',' + k.location?.longitude">
-            <i class="fas fa-map-location-dot ms-1"></i> فتح الموقع على الخريطة</a>
+            <app-icon name="map-pin" [size]="14" /> فتح الموقع على الخريطة</a>
         </div>
       }
-      <div class="sm:col-span-2"><dt class="text-xs text-primary-500">الوصف</dt><dd class="whitespace-pre-line">{{ k.description_ar || k.description_en || '—' }}</dd></div>
-      <div><dt class="text-xs text-primary-500">عدد الطلبات</dt><dd>{{ (k.total_orders ?? 0) | arNumber }}</dd></div>
-      <div><dt class="text-xs text-primary-500">عدد الوجبات</dt><dd>{{ (k.meals?.length ?? 0) | arNumber }}</dd></div>
-      <div><dt class="text-xs text-primary-500">تاريخ التسجيل</dt><dd>{{ k.createdAt | arDate }}</dd></div>
-      @if (k.approved_at) { <div><dt class="text-xs text-primary-500">تاريخ التفعيل</dt><dd>{{ k.approved_at | arDate }}</dd></div> }
-      @if (k.rejection_reason) { <div class="sm:col-span-2"><dt class="text-xs text-primary-500">سبب الرفض</dt><dd class="text-red-700">{{ k.rejection_reason }}</dd></div> }
+      <div class="rounded-[16px] border-[0.67px] border-[rgba(55,98,77,0.09)] bg-[#FAF9F4] px-3 py-2.5 sm:col-span-2"><dt class="text-[11px] font-medium text-[#7A9E8A]">الوصف</dt><dd class="whitespace-pre-line text-[13px] leading-6">{{ k.description_ar || k.description_en || '—' }}</dd></div>
+      <div class="rounded-[16px] border-[0.67px] border-[rgba(55,98,77,0.09)] bg-[#FAF9F4] px-3 py-2.5"><dt class="text-[11px] font-medium text-[#7A9E8A]">عدد الطلبات</dt><dd class="text-[13px] font-bold">{{ (k.total_orders ?? 0) | count }}</dd></div>
+      <div class="rounded-[16px] border-[0.67px] border-[rgba(55,98,77,0.09)] bg-[#FAF9F4] px-3 py-2.5"><dt class="text-[11px] font-medium text-[#7A9E8A]">عدد الوجبات</dt><dd class="text-[13px] font-bold">{{ (k.meals?.length ?? 0) | count }}</dd></div>
+      <div class="rounded-[16px] border-[0.67px] border-[rgba(55,98,77,0.09)] bg-[#FAF9F4] px-3 py-2.5"><dt class="text-[11px] font-medium text-[#7A9E8A]">تاريخ التسجيل</dt><dd class="text-[13px] font-bold">{{ k.createdAt | arDateFmt: 'gregorian' }}</dd></div>
+      @if (k.approved_at) { <div class="rounded-[16px] border-[0.67px] border-[rgba(55,98,77,0.09)] bg-[#FAF9F4] px-3 py-2.5"><dt class="text-[11px] font-medium text-[#7A9E8A]">تاريخ التفعيل</dt><dd class="text-[13px] font-bold">{{ k.approved_at | arDateFmt: 'gregorian' }}</dd></div> }
+      @if (k.rejection_reason) { <div class="rounded-[16px] border-[0.67px] border-[#F3C9C4] bg-[#FEF2F2] px-3 py-2.5 sm:col-span-2"><dt class="text-[11px] font-medium text-[#A44A45]">سبب الرفض</dt><dd class="text-[13px] font-bold text-[#E53935]">{{ k.rejection_reason }}</dd></div> }
     </dl>
-    <div class="flex flex-wrap gap-2 mt-6 justify-end">
+  }
+  <div dialogFooter class="flex flex-wrap justify-end gap-2 pt-5">
+    @if (details(); as k) {
       @if (k.approval_status !== 'approved') {
-        <button type="button" (click)="approve(k)" class="px-4 py-2 rounded-xl bg-primary-800 text-white">تفعيل</button>
+        <button appBtn size="sm" shape="pill" class="!h-[38px] !text-[13px]" type="button" (click)="approve(k)">تفعيل</button>
       }
       @if (k.approval_status !== 'rejected') {
-        <button type="button" (click)="reject(k)" class="px-4 py-2 rounded-xl border border-red-600 text-red-700">رفض</button>
+        <button appBtn="danger-outline" size="sm" shape="pill" class="!h-[38px] !text-[13px]" type="button" (click)="reject(k)">رفض</button>
       }
-    </div>
-  }
-</app-modal>
+    }
+  </div>
+</app-dialog>

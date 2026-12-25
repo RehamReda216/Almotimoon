@@ -14,12 +14,12 @@ import { FieldFrameComponent } from './field-frame.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FieldFrameComponent, IconComponent],
   template: `
-    <app-field-frame [label]="label()" [for]="id" [required]="isRequired()" [hint]="hint()" [error]="errorText()"
+    <app-field-frame [label]="label()" [for]="id" [required]="showAsterisk()" [hint]="hint()" [error]="errorText()"
       [success]="success()" [variant]="variant()">
       <ng-container ngProjectAs="[fieldAside]"><ng-content select="[fieldAside]" /></ng-container>
       <div [class]="box()">
         @if (icon()) { <app-icon [name]="icon()!" [size]="19" class="text-[#6D8F7D]" /> }
-        <input [id]="id" class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-inherit placeholder:text-inherit focus:outline-none focus:ring-0"
+        <input [id]="id" class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-inherit placeholder:text-[color:var(--ds-ph,#AAA9A3)] placeholder:opacity-100 focus:outline-none focus:ring-0"
           [attr.type]="type()" [attr.name]="name() || null" [attr.placeholder]="placeholder() || null"
           [attr.autocomplete]="autocomplete() || null" [attr.inputmode]="inputmode() || null" [attr.maxlength]="maxlength()"
           [attr.dir]="dir() || null" [attr.aria-invalid]="hasError() || null"
@@ -60,12 +60,12 @@ export class TextFieldComponent extends DsControlBase<string> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FieldFrameComponent, IconComponent],
   template: `
-    <app-field-frame [label]="label()" [for]="id" [required]="isRequired()" [hint]="hint()" [error]="errorText()"
+    <app-field-frame [label]="label()" [for]="id" [required]="showAsterisk()" [hint]="hint()" [error]="errorText()"
       [success]="success()" [variant]="variant()">
       <ng-container ngProjectAs="[fieldAside]"><ng-content select="[fieldAside]" /></ng-container>
       <div [class]="box()">
         <app-icon name="lock" [size]="19" class="text-[#6D8F7D]" />
-        <input [id]="id" class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 focus:outline-none focus:ring-0"
+        <input [id]="id" class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-inherit placeholder:text-[color:var(--ds-ph,#AAA9A3)] placeholder:opacity-100 focus:outline-none focus:ring-0"
           [attr.type]="shown() ? 'text' : 'password'" [attr.placeholder]="placeholder() || null"
           [attr.autocomplete]="autocomplete()" [attr.aria-invalid]="hasError() || null"
           [attr.aria-describedby]="hasError() ? id + '-error' : null"
@@ -101,7 +101,7 @@ export class PasswordFieldComponent extends DsControlBase<string> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FieldFrameComponent],
   template: `
-    <app-field-frame [label]="label()" [for]="id" [required]="isRequired()" [hint]="counterHint()" [error]="errorText()"
+    <app-field-frame [label]="label()" [for]="id" [required]="showAsterisk()" [hint]="counterHint()" [error]="errorText()"
       [success]="success()" [variant]="variant()">
       <textarea [id]="id" [rows]="rows()" [attr.placeholder]="placeholder() || null" [attr.maxlength]="maxlength()"
         [attr.aria-invalid]="hasError() || null" [disabled]="isDisabled()" [value]="value() ?? ''"
@@ -125,8 +125,8 @@ export class TextareaFieldComponent extends DsControlBase<string> {
   classes = computed(() => {
     const base =
       this.variant() === 'auth'
-        ? 'rounded-[11px] bg-white border-line-auth text-[14px] placeholder:text-[#AAA9A3]'
-        : 'rounded-xl bg-page border-line-input text-field placeholder:text-primary-500';
+        ? 'rounded-[11px] bg-white border-line-auth text-[14px] placeholder:text-[#AAA9A3] placeholder:opacity-100'
+        : 'rounded-xl bg-page border-line-input text-field placeholder:text-primary-500 placeholder:opacity-100';
     const st = this.hasError() ? '!border-danger' : 'hover:border-primary-400 focus:border-primary-700';
     return `block w-full min-h-[104px] resize-y border-[0.67px] px-3.5 py-[13px] text-ink transition focus:outline-none focus:ring-[3px] focus:ring-primary-100 ${base} ${st}`;
   });

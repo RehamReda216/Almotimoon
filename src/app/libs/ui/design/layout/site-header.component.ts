@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, booleanAttribute, computed, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, interval } from 'rxjs';
 import { AppNotification } from '../../../models/api.models';
 import { AuthService } from '../../../services/api/auth.service';
@@ -27,25 +27,26 @@ import { IconComponent } from '../icons/icon.component';
   imports: [RouterLink, RouterLinkActive, ButtonComponent, AvatarComponent, IconComponent],
   host: { class: 'block bg-page', '(document:click)': 'onDocClick($event)', '(document:keydown.escape)': 'closeAll()' },
   template: `
-    <header class="container-content relative px-4 md:px-8 lg:px-0">
-      <div class="flex items-center justify-between gap-4 py-3 lg:py-0">
+    <header class="container-content relative px-4 md:px-9 lg:px-8 xl:px-0">
+      <div class="flex items-center justify-between gap-2 py-3 sm:gap-4 md:gap-2 md:py-0 lg:gap-4">
         <!-- logo (right) -->
-        <a routerLink="/home" class="flex shrink-0 items-center gap-2" aria-label="مطعمون - الصفحة الرئيسية">
+        <a routerLink="/home" class="flex min-w-0 shrink items-center gap-1 md:shrink-0 md:gap-2" aria-label="مطعمون - الصفحة الرئيسية">
           <img [src]="assets.logo" alt="مطعمون" class="hidden h-[80px] w-auto lg:block" width="204" height="80" />
           <span class="flex items-center gap-2 lg:hidden">
-            <img [src]="assets.heartLogo" alt="" class="h-[60px] w-[60px] md:h-10 md:w-10" />
-            <span class="text-[40px] font-bold leading-[60px] text-primary-600 md:text-[32px] md:leading-[48px]">مطْعِمُون</span>
+            <img [src]="assets.heartLogo" alt="" class="shrink-0 md:h-10 md:w-10" [class]="session.isLoggedIn() ? 'h-10 w-10' : 'h-[52px] w-[52px] min-[400px]:h-[60px] min-[400px]:w-[60px]'" />
+            <span class="whitespace-nowrap font-bold text-primary-600 md:text-[32px] md:leading-[48px]"
+              [class]="session.isLoggedIn() ? 'text-[26px] leading-[39px] min-[400px]:text-[30px] min-[400px]:leading-[45px]' : 'text-[40px] leading-[60px] min-[400px]:text-[48px] min-[400px]:leading-[72px]'">مطْعِمُون</span>
           </span>
         </a>
 
         <!-- desktop/tablet nav -->
-        <nav class="hidden md:block" aria-label="القائمة الرئيسية">
-          <ul class="flex items-center" [class]="session.isLoggedIn() ? 'gap-3 lg:gap-2' : 'gap-3 lg:gap-4'">
+        <nav class="hidden shrink-0 justify-center md:flex lg:min-w-0 lg:flex-1" aria-label="القائمة الرئيسية">
+          <ul class="flex items-center" [class]="session.isLoggedIn() ? 'gap-1 lg:gap-2' : 'gap-1 lg:gap-4'">
             @for (item of nav; track item.path) {
               <li>
                 <a [routerLink]="item.path" routerLinkActive="ds-nav-active" [routerLinkActiveOptions]="{ exact: item.exact }" #rla="routerLinkActive"
                   [attr.aria-current]="rla.isActive ? 'page' : null"
-                  class="ds-nav-link relative flex h-[76px] items-center px-2.5 text-[16px] font-bold leading-6 text-primary-700 transition-colors hover:text-[#7DB599] lg:text-nav">
+                  class="ds-nav-link relative flex h-[76px] items-center justify-center whitespace-nowrap px-2 text-[16px] font-bold leading-6 text-primary-700 transition-colors hover:text-[#7DB599] lg:px-2.5 lg:text-nav">
                   <span class="ds-nav-label">{{ item.label }}</span>
                 </a>
               </li>
@@ -54,7 +55,7 @@ import { IconComponent } from '../icons/icon.component';
         </nav>
 
         <!-- actions (left) -->
-        <div class="flex items-center gap-4">
+        <div class="flex shrink-0 items-center justify-end gap-1.5 sm:gap-4" [class]="session.isLoggedIn() ? '' : 'md:w-[280px] md:min-w-[150px] md:shrink'">
           @if (session.isLoggedIn()) {
             @if (session.isUser()) {
               <div class="relative" data-menu="bell">
@@ -69,7 +70,7 @@ import { IconComponent } from '../icons/icon.component';
                   }
                 </button>
                 @if (bellOpen()) {
-                  <div class="absolute end-0 top-full z-50 mt-2 w-[min(340px,calc(100vw-32px))] overflow-hidden rounded-xl bg-[#F4F6F5] shadow-dropdown animate-fade-in max-md:-end-14" role="dialog" aria-label="الإشعارات">
+                  <div class="absolute end-0 top-full z-50 mt-2 w-[min(340px,calc(100vw-32px))] overflow-hidden rounded-xl bg-[#F4F6F5] shadow-dropdown animate-fade-in max-md:fixed max-md:inset-x-4 max-md:top-20 max-md:mt-0 max-md:w-auto" role="dialog" aria-label="الإشعارات">
                     <div class="flex items-center justify-between border-b border-line px-4 py-3">
                       <p class="text-label text-primary-700">الإشعارات</p>
                       @if (notifications.unreadCount() > 0) {
@@ -103,7 +104,7 @@ import { IconComponent } from '../icons/icon.component';
               <button type="button" class="relative block rounded-full focus-visible:ring-[3px] focus-visible:ring-primary-200" aria-haspopup="menu"
                 [attr.aria-expanded]="profileOpen()" aria-label="قائمة الحساب" (click)="toggleProfile()">
                 <app-avatar [src]="avatarUrl()" [name]="displayName()" [size]="avatarSize()" class="rounded-full border-[3px] border-page lg:border-[5px]" />
-                <app-icon name="avatar-chevron" [size]="24" class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 transition-transform" [class.rotate-180]="profileOpen()" />
+                <app-icon name="avatar-chevron" [size]="avatarSize() < 60 ? 18 : 24" class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 transition-transform" [class.rotate-180]="profileOpen()" />
               </button>
               @if (profileOpen()) {
                 <div role="menu" class="absolute end-0 top-full z-50 mt-3 w-[235px] rounded-xl bg-[#F4F6F5] p-1.5 shadow-[0_2px_3px_1px_rgba(55,98,77,0.3),0_2px_2px_rgba(55,98,77,0.3)] animate-fade-in">
@@ -139,7 +140,7 @@ import { IconComponent } from '../icons/icon.component';
               }
             </div>
           } @else {
-            <a appBtn routerLink="/auth/login" class="hidden w-[280px] md:inline-flex max-lg:!min-h-[44px]">تسجيل الدخول</a>
+            <a appBtn routerLink="/auth/login" class="hidden w-full md:inline-flex max-lg:!min-h-[44px]">تسجيل الدخول</a>
           }
 
           <!-- mobile menu toggle -->
@@ -167,8 +168,8 @@ import { IconComponent } from '../icons/icon.component';
       </div>
     </header>
 
-    @if (verse()) {
-      <p class="container-content px-4 py-3 text-center text-[20px] font-bold leading-[36px] text-primary-700 md:text-[32px] md:leading-[48px] lg:py-3">{{ quran }}</p>
+    @if (verse() && routeVerse()) {
+      <p class="container-content px-4 pb-3 pt-2 text-center text-[20px] font-bold leading-[36px] text-primary-700 min-[400px]:text-[24px] md:px-9 md:pt-6 md:text-[32px] md:leading-[48px] lg:pt-1">{{ quran }}</p>
     }
   `,
   styles: [
@@ -218,7 +219,10 @@ export class SiteHeaderComponent {
   private router = inject(Router);
   private host = inject(ElementRef<HTMLElement>);
 
+  /** Master switch; the verse also needs `data: { showVerse: true }` on the active route (home, meetups, meals, blogs list). */
   verse = input(true, { transform: booleanAttribute });
+  /** True when the deepest active route has `data.showVerse`. */
+  routeVerse = signal(false);
   readonly nav = SITE_NAV;
   readonly assets = DS_ASSETS;
   readonly quran = QURAN_VERSE;
@@ -235,13 +239,18 @@ export class SiteHeaderComponent {
     const pic = this.session.isKitchen() ? this.session.kitchen()?.profilePicture : this.session.user()?.profilePicture;
     return pic?.url ? mediaUrl(pic) : null;
   });
-  avatarSize = computed(() => (this.width() >= 1024 ? 80 : 60));
+  /** 80 desktop · 60 tablet (Figma) · 44 phone (keeps logo + bell + avatar + menu inside 375px) */
+  avatarSize = computed(() => (this.width() >= 1024 ? 80 : this.width() >= 768 ? 60 : 44));
 
   constructor() {
     const destroy = inject(DestroyRef);
     this.router.events
       .pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed(destroy))
-      .subscribe(() => this.closeAll());
+      .subscribe(() => {
+        this.closeAll();
+        this.routeVerse.set(this.readShowVerse());
+      });
+    this.routeVerse.set(this.readShowVerse());
     if (typeof window !== 'undefined') {
       const onResize = () => this.width.set(window.innerWidth);
       window.addEventListener('resize', onResize, { passive: true });
@@ -255,6 +264,16 @@ export class SiteHeaderComponent {
     interval(60_000)
       .pipe(takeUntilDestroyed(destroy))
       .subscribe(() => this.session.isUser() && document.visibilityState === 'visible' && this.refreshNotifications());
+  }
+
+  private readShowVerse(): boolean {
+    let r: ActivatedRouteSnapshot | null = this.router.routerState.snapshot.root;
+    let show = false;
+    while (r) {
+      if (r.data?.['showVerse'] !== undefined) show = !!r.data['showVerse'];
+      r = r.firstChild;
+    }
+    return show;
   }
 
   private refreshNotifications(): void {

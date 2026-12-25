@@ -75,7 +75,7 @@ export interface RadioCardOption<T = string> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FieldFrameComponent],
   template: `
-    <app-field-frame [label]="label()" [for]="id" [required]="isRequired()" [hint]="hint()" [error]="errorText()" [variant]="variant()">
+    <app-field-frame [label]="label()" [for]="id" [required]="showAsterisk()" [hint]="hint()" [error]="errorText()" [variant]="variant()">
       <div [id]="id" role="radiogroup" [attr.aria-label]="label() || null"
         class="flex gap-0 rounded-xl border-[0.67px] border-line-soft bg-primary-50 p-[5px]">
         @for (o of options(); track o.value; let i = $index) {

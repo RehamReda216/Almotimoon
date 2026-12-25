@@ -114,36 +114,46 @@ export { ConfirmService as DialogService };
   imports: [FormsModule, DialogComponent, ButtonComponent, IconComponent],
   template: `
     @if (confirmReq(); as req) {
-      <app-dialog [open]="true" (openChange)="!$event && cancel()" look="dialog" size="md" [title]="req.opts.title ?? 'تأكيد'">
-        <div class="flex flex-col items-center pb-2.5 pt-8 text-center">
+      <!-- org-d4 (alert "!"), org-d6 (user-x) and org-d8 (check) confirm dialogs; s = metrics of the matching frame -->
+      @let s = styleFor(req.opts);
+      <app-dialog [open]="true" (openChange)="!$event && cancel()" look="dialog" size="md" [closeStyle]="s.close" [ariaLabel]="req.opts.title ?? 'تأكيد'">
+        <h2 dialogHeader class="pe-14 text-[24px] font-medium leading-9" [style.color]="s.titleColor">{{ req.opts.title ?? 'تأكيد' }}</h2>
+        <div class="flex flex-col items-center text-center" [style.padding]="s.bodyPad">
           @switch (iconFor(req.opts)) {
             @case ('alert') {
-              <span class="grid h-[58px] w-[58px] place-items-center rounded-full bg-danger-soft text-[28px] leading-[42px] text-danger" aria-hidden="true">!</span>
+              <span class="grid h-[58px] w-[58px] shrink-0 place-items-center rounded-full bg-danger-soft text-[28px] font-normal leading-[42px] text-danger" aria-hidden="true">!</span>
             }
             @case ('user-x') { <app-icon name="user-x-badge" [size]="60" /> }
             @case ('check') { <app-icon name="check-circle-filled" [size]="56" /> }
             @case ('info') {
-              <span class="grid h-[58px] w-[58px] place-items-center rounded-full bg-primary-50 text-primary-700"><app-icon name="information-circle" [size]="30" /></span>
+              <span class="grid h-14 w-14 place-items-center rounded-full bg-primary-50 text-primary-700"><app-icon name="information-circle" [size]="30" /></span>
             }
           }
-          <h3 class="mt-2.5 whitespace-pre-line text-[18px] leading-[27px] text-primary-700">{{ req.opts.message }}</h3>
-          @if (req.opts.description) { <p class="text-caption text-muted">{{ req.opts.description }}</p> }
+          <h3 class="whitespace-pre-line font-normal" [style.padding-top.px]="s.headingPt" [style.font-size.px]="s.headingSize"
+            [style.line-height.px]="s.headingLh" [style.color]="s.headingColor">{{ req.opts.message }}</h3>
+          @if (req.opts.description) {
+            <p class="font-normal text-muted" [style.padding-top.px]="s.paraPt" [style.font-size.px]="s.paraSize" [style.line-height.px]="s.paraLh">{{ req.opts.description }}</p>
+          }
           @if (req.prompt; as p) {
             <label class="mt-5 block w-full text-right">
-              <span class="mb-2 block text-field-label text-ink">{{ p.label }}@if (p.required) {<span class="text-danger"> *</span>}</span>
-              <textarea rows="3" [(ngModel)]="text" [attr.placeholder]="p.placeholder ?? null"
+              <span class="mb-2 block text-field-label text-ink">{{ p.label }}</span>
+              <textarea rows="3" [(ngModel)]="text" [attr.placeholder]="p.placeholder ?? null" [attr.aria-required]="p.required || null"
                 class="block w-full resize-y rounded-xl border-[0.67px] border-line-input bg-white px-3.5 py-3 text-field text-ink placeholder:text-primary-500 focus:border-primary-700 focus:outline-none focus:ring-[3px] focus:ring-primary-100"></textarea>
             </label>
           }
         </div>
-        <div dialogFooter class="flex flex-wrap items-stretch justify-center gap-2.5 pt-[25px]">
-          <button appBtn="outline" size="sm" class="!min-h-[47px] !rounded-lg !px-[22px] !text-[16px] !font-normal" (click)="cancel()">{{ req.opts.cancelText ?? 'تراجع' }}</button>
-          <button [appBtn]="req.opts.danger ? 'danger' : 'success'" size="sm"
-            class="!min-h-[47px] !rounded-lg !px-[22px] !text-[16px] !font-normal"
+        <!-- RTL: confirm on the right, cancel on its left (as in the frames) -->
+        <div dialogFooter class="flex flex-wrap items-stretch justify-center" [style.gap.px]="s.gap" [style.padding-top.px]="s.footerPt">
+          <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border-[0.67px] border-line font-normal text-white transition hover:brightness-95 disabled:opacity-40"
+            [style.height.px]="s.btnH" [style.padding]="s.btnPad" [style.min-width.px]="s.btnMinW" [style.background]="req.opts.danger ? '#A7554E' : '#4A8266'"
+            [style.font-size.px]="s.confirmSize" [style.line-height.px]="s.confirmSize === 9 ? 14 : 24"
             [disabled]="!!req.prompt?.required && !text.trim()" (click)="accept()">
             @if (iconFor(req.opts) === 'check') { <app-icon name="check-badge-btn" [size]="17" /> }
             {{ req.opts.confirmText ?? 'تأكيد' }}
           </button>
+          <button type="button" class="inline-flex items-center justify-center rounded-lg border-[0.67px] bg-transparent text-[16px] font-normal leading-6 transition hover:bg-primary-50"
+            [style.height.px]="s.btnH" [style.padding]="s.btnPad" [style.min-width.px]="s.cancelMinW" [style.border-color]="s.cancelBorder" [style.color]="s.cancelColor"
+            (click)="cancel()">{{ req.opts.cancelText ?? (iconFor(req.opts) === 'check' ? 'إلغاء' : 'تراجع') }}</button>
         </div>
       </app-dialog>
     }
@@ -205,6 +215,22 @@ export class ConfirmHostComponent {
     const r = this.confirm.current();
     return r?.kind === 'success' ? r : null;
   });
+
+  /** Frame metrics: alert → org-d4, user-x → org-d6, check/info/none → org-d8. */
+  styleFor(o: ConfirmOptions) {
+    const icon = this.iconFor(o);
+    if (icon === 'alert')
+      return { close: 'circle' as const, titleColor: '#37624D', bodyPad: '32px 0 10px', headingPt: 10, headingSize: 18, headingLh: 27, headingColor: '#37624D',
+        paraPt: 0, paraSize: 11, paraLh: 16, footerPt: 25, gap: 10, btnH: 47, btnPad: '11px 22px', btnMinW: 0, cancelMinW: 0,
+        cancelBorder: '#9DC8B3', cancelColor: '#254133', confirmSize: 16 };
+    if (icon === 'user-x')
+      return { close: 'circle' as const, titleColor: '#37624D', bodyPad: '26px 8px 2px', headingPt: 16, headingSize: 16, headingLh: 24, headingColor: '#37624D',
+        paraPt: 7, paraSize: 10, paraLh: 19, footerPt: 22, gap: 8, btnH: 45, btnPad: '10px 16px', btnMinW: 0, cancelMinW: 120,
+        cancelBorder: '#9DC8B3', cancelColor: '#254133', confirmSize: 16 };
+    return { close: 'soft' as const, titleColor: o.danger ? '#37624D' : '#6D632C', bodyPad: '22px 0 0', headingPt: 14, headingSize: 16, headingLh: 24, headingColor: '#49421D',
+      paraPt: 7, paraSize: 10, paraLh: 15, footerPt: 22, gap: 8, btnH: 42, btnPad: '10px 15px', btnMinW: 125, cancelMinW: 125,
+      cancelBorder: '#DCE8DF', cancelColor: '#49421D', confirmSize: o.danger ? 16 : 9 };
+  }
 
   iconFor(o: ConfirmOptions): ConfirmIcon {
     return o.icon ?? (o.danger ? 'alert' : 'check');

@@ -1,405 +1,148 @@
 @if (user(); as u) {
-<div class="mx-4 md:mx-[100px] flex flex-col gap-6 py-2 font-tajawal" dir="rtl">
-  <!-- ── Hero card ─────────────────────────────────────────────────── -->
-  <div class="w-full">
-    <div class="mx-auto bg-gradient-to-l from-primary-800 via-primary-500 to-primary-300 rounded-[30px] shadow-custom flex flex-col md:flex-row items-center justify-center
-                lg:max-w-[1240px] lg:p-10 lg:gap-16 md:max-w-[770px] md:p-8 md:gap-10 max-w-96 p-6 gap-8">
-      <div class="flex flex-col items-center justify-center gap-3 flex-shrink-0">
-        <img class="rounded-full border-[5px] border-secondary-50 object-cover shadow-xl bg-white lg:size-56 md:size-40 size-24"
-          [src]="u.profilePicture | media: 'assets/img/icons/Heart logo.png'" [alt]="u.name" />
-        <div class="px-5 py-1.5 bg-secondary-50 rounded-full shadow-md">
-          <span class="text-primary-700 text-sm lg:text-base font-bold">{{ roleLabels[u.role] }}</span>
-        </div>
-      </div>
+<div class="mx-auto w-full max-w-[1196px] px-4 pb-20 pt-6 md:px-[27px] md:pt-3 lg:box-content lg:px-[22px] lg:pt-[22px]">
+  <app-profile-hero [user]="u" [completion]="completion()" (guide)="guideOpen.set(true)" />
 
-      <div class="flex flex-col items-center md:items-start gap-4 text-center md:text-right">
-        <div class="flex flex-col md:flex-row items-center gap-1 md:gap-4">
-          <h1 class="text-secondary-50 font-bold lg:text-6xl md:text-4xl text-2xl">مرحباً بك</h1>
-          <span class="text-secondary-50 font-bold lg:text-6xl md:text-4xl text-2xl">{{ u.name }}</span>
-        </div>
-        <p class="text-secondary-50 font-bold opacity-90 leading-tight lg:text-3xl md:text-2xl text-base">
-          شكراً لك على كونك جزءاً من رسالة الخير
-        </p>
-
-        @if (u.role === 'normal') {
-          <div class="w-full max-w-sm">
-            <div class="flex justify-between text-secondary-50 text-sm mb-1">
-              <span>{{ u.trustMarks | arNumber }} / {{ trustTarget | arNumber }} علامات للوصول إلى متطوع موثّق</span>
-            </div>
-            <div class="h-2 rounded-full bg-white/30 overflow-hidden">
-              <div class="h-full bg-secondary-50 rounded-full transition-all" [style.width.%]="(u.trustMarks / trustTarget) * 100"></div>
-            </div>
-          </div>
-        }
-
-        <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 mt-2">
-          <button type="button" (click)="openEdit()"
-            class="border-b-2 border-secondary-50 pb-1 text-secondary-50 font-bold text-sm lg:text-lg hover:opacity-80">
-            @if (completion() < 100) {
-              من فضلك أكمل ملفك الشخصي {{ completion() | arNumber }}٪
-            } @else {
-              <i class="fas fa-pen ms-1"></i> تعديل بياناتي
-            }
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── Admin shortcut ────────────────────────────────────────────── -->
-  @if (u.role === 'admin') {
+  @if (isAdmin()) {
     <a routerLink="/admin"
-      class="w-full max-w-[1240px] mx-auto flex items-center justify-between gap-4 bg-primary-800 text-secondary-50 rounded-3xl shadow-custom px-6 py-5 hover:bg-primary-700 transition">
-      <div class="flex items-center gap-4">
-        <i class="fas fa-gauge-high text-3xl"></i>
-        <div>
-          <p class="text-xl font-bold">لوحة الإدارة</p>
-          <p class="text-sm opacity-80">إدارة المستخدمين والمطابخ والتجمعات والمحتوى</p>
-        </div>
-      </div>
-      <i class="fas fa-arrow-left text-xl"></i>
+      class="mt-6 flex items-center justify-between gap-4 rounded-[20px] border-[0.67px] border-primary-700/[.15] bg-primary-700 px-6 py-4 text-page shadow-hero transition hover:bg-primary-800">
+      <span>
+        <span class="block text-[18px] font-bold">لوحة الإدارة</span>
+        <span class="block text-[13px] opacity-80">إدارة المتطوعين والمنظمين والتجمعات والمحتوى</span>
+      </span>
+      <span aria-hidden="true" class="text-[20px]">←</span>
     </a>
   }
 
-  <!-- ── Stat cards ────────────────────────────────────────────────── -->
-  <div class="w-full flex flex-col sm:flex-row justify-between items-center gap-6 mt-2">
-    <div class="w-full sm:flex-1 bg-secondary-50 p-5 rounded-3xl shadow-custom border border-secondary-100 flex flex-col gap-4 items-center">
-      <div class="relative w-full h-12 px-5 py-2.5 bg-secondary-100 rounded-full flex justify-center items-center">
-        <i class="fas fa-calendar-alt text-primary-800 text-lg absolute left-5"></i>
-        <span class="text-primary-800 text-xl font-bold">التجمعات القادمة</span>
-      </div>
-      <div class="flex flex-col items-center gap-1 mb-2">
-        <div class="text-primary-700 text-4xl font-medium leading-none">{{ upcomingRegistered().length | arNumber }}</div>
-        <div class="text-neutral-600 text-lg font-medium">تجمع مسجل فيه</div>
-      </div>
+  <!-- ── لوحة الأثر والإحصائيات ───────────────────────────────────── -->
+  <section aria-labelledby="impact-title">
+    <div class="flex items-center justify-center gap-3 pt-14 md:justify-between md:pt-[62px] lg:pt-8">
+      <h2 id="impact-title" class="text-[21px] font-bold leading-8 text-primary-700 md:text-[26px] md:leading-[39px]">لوحة الأثر والإحصائيات</h2>
+      <a routerLink="/meetups"
+        class="order-first inline-flex h-10 items-center rounded-xl bg-primary-700 px-2.5 text-[11px] font-bold leading-6 text-white transition hover:bg-primary-800 md:order-none md:h-11 md:px-[18px] md:text-[16px]">
+        الاشتراك في تجمع جديد +
+      </a>
     </div>
-    <div class="w-full sm:flex-1 bg-secondary-50 p-5 rounded-3xl shadow-custom border border-secondary-100 flex flex-col gap-4 items-center">
-      <div class="relative w-full h-12 px-5 py-2.5 bg-secondary-100 rounded-full flex justify-center items-center">
-        <i class="fas fa-bag-shopping text-primary-800 text-lg absolute left-5"></i>
-        <span class="text-primary-800 text-xl font-bold">طلبات مكتملة</span>
-      </div>
-      <div class="flex flex-col items-center gap-1 mb-2">
-        <div class="text-primary-700 text-4xl font-medium leading-none">{{ completedOrdersCount() | arNumber }}</div>
-        <div class="text-neutral-600 text-lg font-medium">طلب تم توزيعه</div>
-      </div>
-    </div>
-    <div class="w-full sm:flex-1 bg-secondary-50 p-5 rounded-3xl shadow-custom border border-secondary-100 flex flex-col gap-4 items-center">
-      <div class="relative w-full h-12 px-5 py-2.5 bg-secondary-100 rounded-full flex justify-center items-center">
-        <i class="fas fa-user-friends text-primary-800 text-lg absolute left-5"></i>
-        <span class="text-primary-800 text-xl font-bold">وجبات وصلت لمستحقيها</span>
-      </div>
-      <div class="flex flex-col items-center gap-1 mb-2">
-        <div class="text-primary-700 text-4xl font-medium leading-none">{{ mealsDelivered() | arNumber }}</div>
-        <div class="text-neutral-600 text-lg font-medium">وجبة من مشاركتك</div>
-      </div>
-    </div>
-  </div>
 
-  <!-- ── Tabs ──────────────────────────────────────────────────────── -->
-  <div class="w-full max-w-[1240px] mx-auto flex flex-wrap justify-center gap-2 mt-4" role="tablist">
-    <button type="button" role="tab" (click)="setTab('orders')" [attr.aria-selected]="tab() === 'orders'"
-      class="px-6 py-2.5 rounded-full font-bold transition"
-      [ngClass]="tab() === 'orders' ? 'bg-primary-800 text-white shadow-custom' : 'bg-secondary-100 text-primary-800 hover:bg-secondary-200'">
-      <i class="fas fa-receipt ms-1"></i> طلباتي
-    </button>
-    <button type="button" role="tab" (click)="setTab('meetups')" [attr.aria-selected]="tab() === 'meetups'"
-      class="px-6 py-2.5 rounded-full font-bold transition"
-      [ngClass]="tab() === 'meetups' ? 'bg-primary-800 text-white shadow-custom' : 'bg-secondary-100 text-primary-800 hover:bg-secondary-200'">
-      <i class="fas fa-people-group ms-1"></i> تجمعاتي
-    </button>
-    @if (isOrganizer()) {
-      <button type="button" role="tab" (click)="setTab('organizer')" [attr.aria-selected]="tab() === 'organizer'"
-        class="px-6 py-2.5 rounded-full font-bold transition"
-        [ngClass]="tab() === 'organizer' ? 'bg-primary-800 text-white shadow-custom' : 'bg-secondary-100 text-primary-800 hover:bg-secondary-200'">
-        <i class="fas fa-bullhorn ms-1"></i> التجمعات التي أنظمها
-      </button>
-    }
-    @if (isWriter()) {
-      <button type="button" role="tab" (click)="setTab('blogs')" [attr.aria-selected]="tab() === 'blogs'"
-        class="px-6 py-2.5 rounded-full font-bold transition"
-        [ngClass]="tab() === 'blogs' ? 'bg-primary-800 text-white shadow-custom' : 'bg-secondary-100 text-primary-800 hover:bg-secondary-200'">
-        <i class="fas fa-feather ms-1"></i> مقالاتي
-      </button>
-    }
-  </div>
+    <div class="grid gap-3 px-2.5 pt-6 md:grid-cols-3 md:gap-3 md:px-0 md:pt-[52px] lg:gap-6 lg:pt-[22px]">
+      @if (stats(); as s) {
+        <app-stats-card class="md:max-lg:[&_span]:!text-[20px]" variant="raised" icon="calendar" label="التجمعات القادمة" [value]="count(s.upcoming_count)"
+          [caption]="s.upcoming_this_week + ' لقاءات هذا الأسبوع'" />
+        <app-stats-card class="md:max-lg:[&_span]:!text-[20px]" variant="raised" icon="trending-up" label="نقاط التأثير" [value]="count(s.impact_points)" caption="نقطة تأثير إيجابي" />
+        <app-stats-card class="md:max-lg:[&_span]:!text-[20px]" variant="raised" icon="user" label="المستفيدون" [value]="count(s.beneficiaries)" caption="شخص استفاد من مشاركتك" />
+      } @else if (profileError()) {
+        <div class="rounded-[25px] bg-page p-6 text-center shadow-stat md:col-span-3">
+          <p class="text-[15px] text-ink">تعذر تحميل إحصائياتك.</p>
+          <button type="button" class="mt-2 text-[14px] font-bold text-primary-700 underline" (click)="loadProfile()">إعادة المحاولة</button>
+        </div>
+      } @else {
+        @for (i of [1, 2, 3]; track i) { <app-skeleton class="h-[172px] rounded-[25px]" /> }
+      }
+    </div>
+  </section>
 
-  <div class="w-full max-w-[1240px] pt-6 pb-8 px-3 md:px-8 mb-12 bg-secondary-100 rounded-[40px] md:rounded-[60px] shadow-custom flex flex-col items-center gap-6 mx-auto">
-    @switch (tab()) {
-      <!-- ── Orders ───────────────────────────────────────────── -->
-      @case ('orders') {
-        <div class="w-full flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:w-[900px] max-w-full">
-          <h2 class="text-primary-900 text-3xl font-bold text-center md:text-right">طلباتي</h2>
-          <div class="flex items-center gap-2 justify-center">
-            <label for="statusFilter" class="text-primary-800 text-sm">الحالة</label>
-            <select id="statusFilter" class="rounded-xl border border-neutral-300 bg-white p-2 pe-8 text-sm focus:border-primary-600 focus:ring-0"
-              [value]="statusFilter()" (change)="onStatusFilter($any($event.target).value)">
-              <option value="">الكل</option>
-              @for (s of statusOptions; track s) {
-                <option [value]="s">{{ statusLabels[s] }}</option>
-              }
-            </select>
-            <a routerLink="/meals" class="px-4 py-2 rounded-xl bg-primary-800 text-white text-sm font-bold whitespace-nowrap">
-              <i class="fas fa-plus ms-1"></i> طلب جديد
-            </a>
+  <!-- ── main grid: upcoming / past (start) · skills + support (end) ─ -->
+  <div class="mt-[52px] grid grid-cols-1 gap-8 md:mt-[38px] md:grid-cols-[minmax(0,1fr)_226px] md:gap-x-[27px] md:gap-y-[42px] lg:mt-[30px] lg:grid-cols-[minmax(0,852px)_320px] lg:gap-x-6">
+    <!-- upcoming -->
+    <section class="self-start rounded-[26px] bg-[#DCEAE1]/70 p-3.5 shadow-[6px_6px_0_0_#B0D3C1,3px_3px_4px_rgba(37,65,51,0.25)] md:rounded-[36px] md:shadow-[16px_14px_0_0_#B0D3C1,3px_3px_4px_rgba(37,65,51,0.25)] md:p-[18px] lg:p-7"
+      aria-labelledby="upcoming-title">
+      @if (meetupsLoading()) {
+        <app-skeleton class="mb-4 h-6 w-40 rounded" />
+        <app-skeleton class="h-[369px] rounded-[40px]" />
+      } @else if (meetupsError()) {
+        <h2 id="upcoming-title" class="text-[22px] font-bold text-primary-700 md:text-[26px]">التجمع القادم</h2>
+        <div class="py-10 text-center">
+          <p class="text-[15px] text-ink">تعذر تحميل تجمعاتك.</p>
+          <button type="button" class="mt-2 text-[14px] font-bold text-primary-700 underline" (click)="loadMeetups()">إعادة المحاولة</button>
+        </div>
+      } @else if (upcoming().length) {
+        <p class="text-[12px] font-bold leading-[21px] text-primary-600 md:text-[14px]">NEXT UP · خطوتك القادمة</p>
+        <h2 id="upcoming-title" class="pt-1.5 text-[22px] font-bold leading-[33px] text-primary-700 md:text-[26px] md:leading-[39px]">التجمع القادم</h2>
+        <div class="flex flex-col gap-[18px] pt-[18px]">
+          @for (m of upcoming(); track m._id; let i = $index) {
+            <app-upcoming-meetup-card [meetup]="m" [index]="i" [busy]="leaving() && cancelTarget()?._id === m._id" (cancel)="askCancel($event)" />
+          }
+        </div>
+      } @else {
+        <!-- vol-empty -->
+        <h2 id="upcoming-title" class="pt-1.5 text-center text-[22px] font-bold leading-[33px] text-primary-700 md:text-[26px] md:leading-[39px]">التجمعات</h2>
+        <div class="flex flex-col-reverse items-center pt-4 lg:flex-row-reverse lg:justify-center">
+          <img src="assets/design/profile/empty-box.png" alt="صندوق فارغ" class="h-auto w-[260px] max-w-full md:w-[300px] lg:w-[454px]" />
+          <div class="flex flex-col items-center gap-[42px] py-6 lg:w-[352px] lg:py-10">
+            <p class="max-w-[234px] text-center text-[20px] leading-6 text-black">لسه مشتركتش في تجمعات مستنينك</p>
+            <a routerLink="/meetups" class="grid h-11 w-[234px] place-items-center rounded-10 bg-primary-700 text-[20px] font-bold text-page transition hover:bg-primary-800">شوف التجمعات</a>
           </div>
         </div>
-
-        @if (ordersLoading()) {
-          <app-loader />
-        } @else if (!orders().length) {
-          <app-empty-state icon="fa-utensils" text="لا توجد طلبات بعد">
-            <a routerLink="/meals" class="mt-2 px-6 py-2 rounded-xl bg-primary-800 text-white font-bold">تصفح الوجبات وأطعم محتاجاً</a>
-          </app-empty-state>
-        } @else {
-          @for (o of orders(); track o._id) {
-            <div class="w-full max-w-[95%] md:w-[900px] bg-secondary-50 rounded-[20px] shadow-sm border border-secondary-100 p-4 md:p-6 flex flex-col md:flex-row md:items-center gap-4">
-              <div class="flex-1 flex flex-col gap-2">
-                <div class="flex items-center gap-3">
-                  <i class="fas fa-store text-primary-800 text-lg"></i>
-                  <span class="text-primary-900 text-xl font-bold">{{ kitchenName(o) || 'مطبخ' }}</span>
-                </div>
-                <p class="text-primary-700">{{ itemsSummary(o) }}</p>
-                <div class="flex flex-wrap gap-x-6 gap-y-1 text-primary-800 text-sm">
-                  <span><i class="fas fa-calendar-day ms-1"></i>{{ o.createdAt | arDate: 'datetime' }}</span>
-                  <span><i class="fas fa-money-bill ms-1"></i>{{ o.total_price | price }}</span>
-                </div>
-              </div>
-              <div class="flex flex-row md:flex-col items-center justify-center gap-3 flex-wrap">
-                <app-badge [text]="statusLabels[o.status]" [classes]="statusClasses[o.status]" />
-                <div class="flex gap-2 flex-wrap justify-center">
-                  <a [routerLink]="['/orders', o._id]" class="px-4 py-2 rounded-[10px] border border-primary-800 text-primary-800 text-sm font-bold hover:bg-primary-50">التفاصيل</a>
-                  @if (o.status === 'picked_up') {
-                    <button type="button" (click)="confirmDelivery(o)" [disabled]="busyOrderId() === o._id"
-                      class="px-4 py-2 rounded-[10px] bg-primary-800 text-white text-sm font-bold disabled:opacity-50">تأكيد التوزيع</button>
-                  }
-                  @if (canCancel(o)) {
-                    <button type="button" (click)="cancelOrder(o)" [disabled]="busyOrderId() === o._id"
-                      class="px-4 py-2 rounded-[10px] border border-red-600 text-red-700 text-sm font-bold hover:bg-red-50 disabled:opacity-50">إلغاء</button>
-                  }
-                </div>
-              </div>
-            </div>
-          }
-          <app-pagination [pagination]="ordersPagination()" (pageChange)="loadOrders($event)" />
-        }
       }
+    </section>
 
-      <!-- ── Registered meetups ───────────────────────────────── -->
-      @case ('meetups') {
-        <h2 class="text-primary-900 text-3xl font-bold">التجمعات القادمة</h2>
-        @if (registeredLoading()) {
-          <app-loader />
-        } @else {
-          @if (!upcomingRegistered().length) {
-            <app-empty-state icon="fa-calendar-plus" text="لست مسجلاً في أي تجمع قادم">
-              <a routerLink="/meetups" class="mt-2 px-6 py-2 rounded-xl bg-primary-800 text-white font-bold">استعرض التجمعات</a>
-            </app-empty-state>
-          }
-          @for (m of upcomingRegistered(); track m._id) {
-            <ng-container *ngTemplateOutlet="meetupRow; context: { $implicit: m, upcoming: true }" />
-          }
-          @if (pastRegistered().length) {
-            <h3 class="text-primary-800 text-2xl font-bold mt-6">تجمعات شاركت فيها</h3>
-            @for (m of pastRegistered(); track m._id) {
-              <ng-container *ngTemplateOutlet="meetupRow; context: { $implicit: m, upcoming: false }" />
+    <!-- sidebar -->
+    <aside class="flex flex-col gap-[22px] self-start md:row-span-2">
+      <app-skills-track [attended]="stats()?.attended_count ?? 0" />
+      <app-support-card [whatsappUrl]="whatsappUrl()" (suggest)="suggestionOpen.set(true)" (report)="complaintOpen.set(true)" />
+    </aside>
+
+    <!-- history + orders -->
+    <div class="flex min-w-0 flex-col gap-[42px]">
+      @if (!meetupsLoading() && past().length) {
+        <section aria-labelledby="past-title" class="lg:pe-2.5">
+          <div class="flex items-end justify-between gap-3">
+            <div>
+              <p class="text-[12px] font-bold leading-[21px] text-primary-600 md:text-[14px]">سجل مشاركاتك</p>
+              <h2 id="past-title" class="pt-1 text-[22px] font-bold leading-[33px] text-primary-700 md:text-[26px] md:leading-[39px]">تجمعات شاركت فيها</h2>
+            </div>
+            @if (past().length > 2) {
+              <button type="button" (click)="showAllPast.set(!showAllPast())" [attr.aria-expanded]="showAllPast()"
+                class="p-2 text-[11px] font-bold leading-6 text-primary-700 hover:underline md:text-[16px]">
+                {{ showAllPast() ? 'عرض أقل' : 'عرض كل التجمعات ←' }}
+              </button>
+            } @else {
+              <a routerLink="/meetups" class="p-2 text-[11px] font-bold leading-6 text-primary-700 hover:underline md:text-[16px]">عرض كل التجمعات ←</a>
             }
-          }
-        }
+          </div>
+          <div class="flex flex-col gap-6 pt-3.5">
+            @for (m of visiblePast(); track m._id) {
+              <app-past-meetup-card [meetup]="m" (rate)="askRate($event)" />
+            }
+          </div>
+        </section>
       }
 
-      <!-- ── Organizer ────────────────────────────────────────── -->
-      @case ('organizer') {
-        <div class="w-full md:w-[900px] max-w-full flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <h2 class="text-primary-900 text-3xl font-bold text-center md:text-right">التجمعات التي أنظمها</h2>
-          <a routerLink="/organizer/meetups/new" class="self-center px-5 py-3 rounded-xl bg-primary-800 text-white font-bold">
-            <i class="fas fa-plus ms-1"></i> تنظيم تجمع جديد
-          </a>
-        </div>
-        @if (hostedLoading()) {
-          <app-loader />
-        } @else if (!hosted().length) {
-          <app-empty-state icon="fa-bullhorn" text="لم تنظم أي تجمع بعد" />
-        } @else {
-          @for (m of hosted(); track m._id) {
-            <div class="w-full max-w-[95%] md:w-[900px] bg-secondary-50 rounded-[20px] shadow-sm flex flex-col md:flex-row items-center overflow-hidden border border-secondary-100 p-4 md:p-0 gap-4 md:gap-0">
-              <div class="w-full md:w-[240px] h-44 md:h-[200px] flex-shrink-0">
-                <img class="w-full h-full object-cover rounded-[15px] md:rounded-none" [src]="m.attachments | firstImage" [alt]="m.title_ar || m.title_en" />
-              </div>
-              <div class="flex-1 flex flex-col gap-3 py-3 md:py-5 px-4 md:px-8 w-full">
-                <div class="flex items-center gap-3 flex-wrap">
-                  <span class="text-primary-900 text-xl md:text-2xl font-bold">{{ m.title_ar | ar: m.title_en }}</span>
-                  @if (isPast(m)) { <app-badge text="انتهى" classes="bg-neutral-200 text-neutral-700" /> }
-                </div>
-                <span class="text-primary-800"><i class="fas fa-calendar-day ms-2"></i>{{ m.date | arDate }} — {{ m.date | arDate: 'time' }}</span>
-                @if (meetupPlace(m)) { <span class="text-primary-800"><i class="fas fa-map-marker-alt ms-2"></i>{{ meetupPlace(m) }}</span> }
-                <span class="text-primary-800">
-                  <i class="fas fa-users ms-2"></i>
-                  {{ (m.number_of_attendees ?? 0) | arNumber }}
-                  @if (m.number_of_needed_attendees) { / {{ m.number_of_needed_attendees | arNumber }} } متطوع
-                </span>
-              </div>
-              <div class="flex flex-row md:flex-col justify-center items-stretch gap-2 px-4 md:px-6 w-full md:w-auto pb-2 md:pb-0 flex-wrap">
-                <a [routerLink]="['/organizer/meetups', m._id, 'attendees']" class="px-4 py-2 rounded-[10px] bg-primary-800 text-white text-sm font-bold text-center whitespace-nowrap">المتطوعون</a>
-                <a [routerLink]="['/organizer/meetups', m._id, 'edit']" class="px-4 py-2 rounded-[10px] border border-primary-800 text-primary-800 text-sm font-bold text-center hover:bg-primary-50">تعديل</a>
-                <a [routerLink]="['/meetups', m._id]" class="px-4 py-2 rounded-[10px] border border-primary-800 text-primary-800 text-sm font-bold text-center hover:bg-primary-50">عرض</a>
-                <button type="button" (click)="deleteMeetup(m)" class="px-4 py-2 rounded-[10px] border border-red-600 text-red-700 text-sm font-bold hover:bg-red-50">حذف</button>
-              </div>
-            </div>
-          }
-          <app-pagination [pagination]="hostedPagination()" (pageChange)="loadHosted($event)" />
-        }
-      }
+      <app-profile-orders />
 
-      <!-- ── Blogs ────────────────────────────────────────────── -->
-      @case ('blogs') {
-        <div class="w-full md:w-[900px] max-w-full flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <h2 class="text-primary-900 text-3xl font-bold text-center md:text-right">المقالات</h2>
-          <a routerLink="/studio/blogs/new" class="self-center px-5 py-3 rounded-xl bg-primary-800 text-white font-bold">
-            <i class="fas fa-plus ms-1"></i> مقال جديد
-          </a>
-        </div>
-        @if (blogsLoading()) {
-          <app-loader />
-        } @else if (!blogs().length) {
-          <app-empty-state icon="fa-feather" text="لا توجد مقالات بعد" />
-        } @else {
-          @for (b of blogs(); track b._id) {
-            <div class="w-full max-w-[95%] md:w-[900px] bg-secondary-50 rounded-[20px] shadow-sm flex flex-col md:flex-row items-center overflow-hidden border border-secondary-100 p-4 md:p-0 gap-4 md:gap-0">
-              <div class="w-full md:w-[200px] h-40 md:h-[150px] flex-shrink-0">
-                <img class="w-full h-full object-cover rounded-[15px] md:rounded-none" [src]="b.thumbnail | media" [alt]="b.title_ar || b.title_en" />
-              </div>
-              <div class="flex-1 flex flex-col gap-2 py-3 px-4 md:px-8 w-full">
-                <span class="text-primary-900 text-xl font-bold">{{ b.title_ar | ar: b.title_en }}</span>
-                <span class="text-primary-700 text-sm line-clamp-2">{{ b.excerpt_ar | ar: b.excerpt_en }}</span>
-                <span class="text-primary-800 text-sm"><i class="fas fa-calendar-day ms-1"></i>{{ (b.date || b.createdAt) | arDate }}</span>
-              </div>
-              <div class="flex flex-row md:flex-col gap-2 px-4 md:px-6 pb-2 md:pb-0">
-                <a [routerLink]="['/blogs', b._id]" class="px-4 py-2 rounded-[10px] border border-primary-800 text-primary-800 text-sm font-bold text-center hover:bg-primary-50">عرض</a>
-                <a [routerLink]="['/studio/blogs', b._id, 'edit']" class="px-4 py-2 rounded-[10px] bg-primary-800 text-white text-sm font-bold text-center">تعديل</a>
-                <button type="button" (click)="deleteBlog(b)" class="px-4 py-2 rounded-[10px] border border-red-600 text-red-700 text-sm font-bold hover:bg-red-50">حذف</button>
-              </div>
-            </div>
+      @if (isWriter()) {
+        <section aria-labelledby="blogs-title">
+          <div class="flex items-end justify-between gap-3">
+            <h2 id="blogs-title" class="text-[22px] font-bold leading-[33px] text-primary-700 md:text-[26px] md:leading-[39px]">مقالاتي</h2>
+            <a routerLink="/studio/blogs/new" class="p-2 text-[13px] font-bold text-primary-700 hover:underline md:text-[16px]">مقال جديد ←</a>
+          </div>
+          @if (blogs().length) {
+            <ul class="flex flex-col gap-3 pt-3.5">
+              @for (b of blogs(); track b._id) {
+                <li class="flex items-center justify-between gap-3 rounded-[20px] border-[0.67px] border-primary-700/[.15] bg-white/[.52] px-5 py-3.5">
+                  <span class="min-w-0">
+                    <a [routerLink]="['/blogs', b._id]" class="block truncate text-[16px] font-bold text-primary-700 hover:underline">{{ blogTitle(b) }}</a>
+                    <span class="text-[12px] text-[#71847A]">{{ date(b.date || b.createdAt) }}</span>
+                  </span>
+                  <a [routerLink]="['/studio/blogs', b._id, 'edit']" class="shrink-0 rounded-[10px] border border-primary-700 px-4 py-1.5 text-[13px] font-bold text-primary-700 hover:bg-primary-50">تعديل</a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="pt-3 text-[14px] text-muted">لا توجد مقالات بعد.</p>
           }
-          <app-pagination [pagination]="blogsPagination()" (pageChange)="loadBlogs($event)" />
-        }
+        </section>
       }
-    }
+    </div>
   </div>
 </div>
 
-<ng-template #meetupRow let-m let-upcoming="upcoming">
-  <div class="w-full max-w-[95%] md:w-[900px] bg-secondary-50 rounded-[20px] shadow-sm flex flex-col md:flex-row items-center overflow-hidden border border-secondary-100 p-4 md:p-0 gap-4 md:gap-0"
-    [class.opacity-80]="!upcoming">
-    <div class="w-full md:w-[300px] h-48 md:h-[220px] flex-shrink-0">
-      <img class="w-full h-full object-cover rounded-[15px] md:rounded-none" [src]="m.attachments | firstImage" [alt]="m.title_ar || m.title_en" />
-    </div>
-    <div class="flex-1 flex flex-col justify-center items-start gap-3 py-3 md:py-5 px-4 md:px-8 w-full">
-      <a [routerLink]="['/meetups', m._id]" class="text-primary-900 text-xl md:text-2xl font-bold hover:underline">{{ m.title_ar | ar: m.title_en }}</a>
-      @if (meetupPlace(m)) {
-        <div class="flex items-center gap-3"><i class="fas fa-map-marker-alt text-primary-800"></i><span class="text-primary-800">{{ meetupPlace(m) }}</span></div>
-      }
-      <div class="flex items-center gap-3"><i class="fas fa-calendar-day text-primary-800"></i><span class="text-primary-800">{{ m.date | arDate }}</span></div>
-      <div class="flex items-center gap-3"><i class="fas fa-clock text-primary-800"></i><span class="text-primary-800">{{ m.date | arDate: 'time' }}</span></div>
-    </div>
-    <div class="flex flex-row md:flex-col justify-center items-center gap-4 px-4 md:px-10 w-full md:w-auto pb-2 md:pb-0">
-      @if (upcoming) {
-        <div class="px-6 py-1 bg-primary-800 rounded-full shadow-md whitespace-nowrap"><span class="text-secondary-50 text-base font-bold">تم تأكيد الحجز</span></div>
-        <button type="button" (click)="unregister(m)"
-          class="px-6 py-2 rounded-[10px] border border-primary-800 text-primary-800 text-base font-bold hover:bg-primary-50 transition-colors whitespace-nowrap">إلغاء الحجز</button>
-      } @else {
-        <div class="px-6 py-1 bg-secondary-300 rounded-full whitespace-nowrap"><span class="text-primary-900 text-base font-bold">انتهى</span></div>
-      }
-    </div>
-  </div>
-</ng-template>
-
-<!-- ── Edit profile modal ─────────────────────────────────────────── -->
-<app-modal [open]="editOpen()" title="تعديل بياناتي" size="lg" (closed)="editOpen.set(false)">
-  <form [formGroup]="editForm" (ngSubmit)="saveProfile()" class="flex flex-col gap-5 text-right">
-    <div class="flex items-center gap-4">
-      <img [src]="picturePreview() || (u.profilePicture | media: 'assets/img/icons/Heart logo.png')" alt=""
-        class="size-20 rounded-full object-cover border-4 border-white shadow bg-white" />
-      <label class="cursor-pointer px-4 py-2 rounded-xl border border-primary-700 text-primary-700 font-bold hover:bg-primary-50">
-        <i class="fas fa-camera ms-1"></i> تغيير الصورة
-        <input type="file" accept="image/*" class="hidden" (change)="onPicture($event)" />
-      </label>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div class="flex flex-col gap-1 md:col-span-2">
-        <label for="pf-name" class="text-neutral-600">الاسم</label>
-        <input id="pf-name" formControlName="name" class="p-3 bg-white rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
-        @if (editForm.controls.name.touched && editForm.controls.name.invalid) {
-          <p class="text-xs text-red-600">الاسم مطلوب (حرفان على الأقل)</p>
-        }
-      </div>
-      <div class="flex flex-col gap-1">
-        <label for="pf-phone" class="text-neutral-600">رقم الهاتف</label>
-        <input id="pf-phone" type="tel" dir="ltr" formControlName="phone_number" class="p-3 bg-white rounded-xl border border-neutral-300 text-right focus:border-primary-600 focus:ring-0" />
-        @if (editForm.controls.phone_number.touched && editForm.controls.phone_number.invalid) {
-          <p class="text-xs text-red-600">رقم الهاتف غير صحيح</p>
-        }
-      </div>
-      <div class="flex flex-col gap-1">
-        <label for="pf-address" class="text-neutral-600">العنوان</label>
-        <input id="pf-address" formControlName="address" placeholder="المدينة - الحي" class="p-3 bg-white rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
-      </div>
-    </div>
-
-    <div class="flex flex-col gap-2">
-      <span class="text-neutral-600">إثبات الهوية (صورة أو PDF، حتى ملفين)</span>
-      <div class="flex flex-wrap items-center gap-3">
-        <label class="cursor-pointer px-4 py-2 rounded-xl border border-dashed border-primary-500 text-primary-700 hover:bg-primary-50">
-          <i class="fas fa-id-card ms-1"></i> اختيار ملفات
-          <input type="file" accept="image/*,application/pdf" multiple class="hidden" (change)="onIdDocs($event)" />
-        </label>
-        @for (f of idFiles(); track f.name) {
-          <span class="text-sm bg-secondary-100 rounded-full px-3 py-1">{{ f.name }}</span>
-        }
-        @if (!idFiles().length && u.ID_document?.length) {
-          <span class="text-sm text-primary-600"><i class="fas fa-check-circle ms-1"></i> تم رفع {{ u.ID_document!.length | arNumber }} ملف — الرفع من جديد يستبدلها</span>
-        }
-      </div>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-3">
-      <button type="button" (click)="useMyLocation()" [disabled]="locating()"
-        class="px-4 py-2 rounded-xl border border-primary-700 text-primary-700 font-bold hover:bg-primary-50 disabled:opacity-50">
-        <i class="fas fa-location-crosshairs ms-1"></i> {{ locating() ? 'جاري تحديد الموقع...' : 'استخدم موقعي الحالي' }}
-      </button>
-      @if (u.location?.latitude) {
-        <span class="text-sm text-primary-600"><i class="fas fa-check-circle ms-1"></i> تم حفظ موقعك</span>
-      }
-    </div>
-
-    @if (u.provider === 'local') {
-      <fieldset formGroupName="passwords" class="border-t border-secondary-200 pt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <legend class="text-primary-800 font-bold mb-2">تغيير كلمة المرور (اختياري)</legend>
-        <div class="flex flex-col gap-1">
-          <label for="pf-pass" class="text-neutral-600">كلمة المرور الجديدة</label>
-          <input id="pf-pass" type="password" autocomplete="new-password" formControlName="password" class="p-3 bg-white rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
-          @if (editForm.controls.passwords.controls.password.touched && editForm.controls.passwords.controls.password.invalid) {
-            <p class="text-xs text-red-600">8 أحرف على الأقل مع حرف إنجليزي كبير وحرف صغير ورقم</p>
-          }
-        </div>
-        <div class="flex flex-col gap-1">
-          <label for="pf-confirm" class="text-neutral-600">تأكيد كلمة المرور</label>
-          <input id="pf-confirm" type="password" autocomplete="new-password" formControlName="confirm" class="p-3 bg-white rounded-xl border border-neutral-300 focus:border-primary-600 focus:ring-0" />
-          @if (editForm.controls.passwords.errors?.['mismatch'] && editForm.controls.passwords.controls.confirm.touched) {
-            <p class="text-xs text-red-600">كلمتا المرور غير متطابقتين</p>
-          }
-        </div>
-      </fieldset>
-    }
-
-    <div class="flex justify-end gap-3 pt-2">
-      <button type="button" (click)="editOpen.set(false)" class="px-6 py-2.5 rounded-xl border border-primary-700 text-primary-700">إلغاء</button>
-      <button type="submit" [disabled]="saving()" class="px-8 py-2.5 rounded-xl bg-primary-800 text-white font-bold disabled:opacity-50">
-        {{ saving() ? 'جاري الحفظ...' : 'حفظ' }}
-      </button>
-    </div>
-  </form>
-</app-modal>
+<app-volunteer-guide-dialog [(open)]="guideOpen" />
+<app-feedback-dialog type="suggestion" [(open)]="suggestionOpen" />
+<app-feedback-dialog type="complaint" [(open)]="complaintOpen" />
+<app-rate-meetup-dialog [(open)]="rateOpen" [meetup]="rateTarget()" (rated)="onRated($event)" />
+<app-cancel-booking-dialog [(open)]="cancelOpen" [meetup]="cancelTarget()" [busy]="leaving()" (confirmed)="confirmCancel($event)" />
 } @else {
-  <app-loader />
+<div class="mx-auto w-full max-w-[1196px] px-4 py-10">
+  <app-skeleton class="h-[193px] rounded-[26px]" />
+</div>
 }

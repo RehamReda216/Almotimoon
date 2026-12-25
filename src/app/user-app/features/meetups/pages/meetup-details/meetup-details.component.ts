@@ -1,154 +1,206 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, switchMap } from 'rxjs';
-import { MediaRef, Meetup } from '../../../../../libs/models/api.models';
-import { AuthService } from '../../../../../libs/services/api/auth.service';
+import { finalize } from 'rxjs';
+import { MediaRef, Meetup, Review } from '../../../../../libs/models/api.models';
 import { MeetupsService } from '../../../../../libs/services/api/content.services';
 import { SessionService } from '../../../../../libs/services/session.service';
-import { ConfirmService } from '../../../../../libs/ui/confirm.service';
-import { NotifyService } from '../../../../../libs/ui/notify.service';
-import { EmptyStateComponent, LoaderComponent } from '../../../../../libs/ui/ui.components';
-import { ArDatePipe, ArNumberPipe, ArTextPipe, MediaPipe } from '../../../../../libs/utils/format';
+import {
+  AvatarComponent, ButtonComponent, DsEmptyStateComponent, IconComponent, IconName, MEETUP_FALLBACK_IMAGE, NotifyService,
+  ProgressBarComponent, SectionHeadingComponent, SkeletonComponent, StarRatingComponent, StatusPillComponent, TextareaFieldComponent,
+  formatCount, gregorianDate, hijriDay, timeAgo, timeRange,
+} from '../../../../../libs/ui/design';
+import { mediaUrl } from '../../../../../libs/utils/format';
+import { LeaveMeetupDialogComponent } from '../../components/leave-dialog/leave-dialog.component';
+import {
+  meetupAction, meetupErrorMessage, meetupGovernorate, meetupMapsUrl, meetupPlace, meetupTitle, needText, spotsLabel,
+} from '../../shared/meetup-helpers';
+import { MeetupRegistrationService } from '../../shared/meetup-registration.service';
 
+type Row = { icon: IconName; label: string; text: string };
+
+/** /meetups/:id — restyled with the UI kit to match the meetups page cards (no Figma frame). */
 @Component({
   selector: 'app-meetup-details',
   standalone: true,
-  imports: [RouterLink, LoaderComponent, EmptyStateComponent, MediaPipe, ArTextPipe, ArDatePipe, ArNumberPipe],
+  imports: [
+    RouterLink, FormsModule, IconComponent, ButtonComponent, AvatarComponent, StatusPillComponent, StarRatingComponent, ProgressBarComponent,
+    SectionHeadingComponent, SkeletonComponent, DsEmptyStateComponent, TextareaFieldComponent, LeaveMeetupDialogComponent,
+  ],
   templateUrl: './meetup-details.component.html',
 })
 export class MeetupDetailsComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private meetupsService = inject(MeetupsService);
-  private auth = inject(AuthService);
-  private confirm = inject(ConfirmService);
+  private meetupsApi = inject(MeetupsService);
   private notify = inject(NotifyService);
   private destroyRef = inject(DestroyRef);
   session = inject(SessionService);
+  reg = inject(MeetupRegistrationService);
 
   meetup = signal<Meetup | null>(null);
   loading = signal(true);
   notFound = signal(false);
-  busy = signal(false);
-  activeImage = signal<MediaRef | null>(null);
+  activeImage = signal(0);
 
-  images = computed(() => (this.meetup()?.attachments ?? []).filter(a => !a.type || a.type === 'image' || a.type === 'video'));
-  isPast = computed(() => {
+  reviews = signal<Review[]>([]);
+  reviewsLoading = signal(true);
+  reviewsError = signal(false);
+
+  myRating = signal(0);
+  myComment = '';
+  sendingReview = signal(false);
+  reviewSent = signal(false);
+
+  private pendingJoin: string | null = null;
+
+  images = computed<MediaRef[]>(() => (this.meetup()?.attachments ?? []).filter(a => !a.type || a.type === 'image' || a.type === 'video'));
+  title = computed(() => (this.meetup() ? meetupTitle(this.meetup()!) : ''));
+  governorate = computed(() => (this.meetup() ? meetupGovernorate(this.meetup()!) : ''));
+  mapsUrl = computed(() => (this.meetup() ? meetupMapsUrl(this.meetup()!) : ''));
+  spots = computed(() => {
     const m = this.meetup();
-    return !!m && new Date(m.date) < new Date();
+    return m && (!m.state || m.state === 'upcoming') ? spotsLabel(m) : '';
   });
-  isRegistered = computed(() => {
-    const id = this.meetup()?._id;
-    return !!id && !!this.session.user()?.registeredMeetups?.includes(id);
-  });
-  isFull = computed(() => {
+  action = computed(() => meetupAction(this.meetup()!, { kitchen: this.session.isKitchen() }));
+  status = computed(() => { const a = this.action(); return a.kind === 'leave' || a.kind === 'status' ? a.status : ''; });
+  statusTone = computed(() => { const a = this.action(); return a.kind === 'leave' || a.kind === 'status' ? a.tone : 'success'; });
+  joinHint = computed(() => { const a = this.action(); return a.kind === 'join' ? a.hint ?? '' : ''; });
+
+  rows = computed<Row[]>(() => {
     const m = this.meetup();
-    return !!m?.number_of_needed_attendees && (m.number_of_attendees ?? 0) >= m.number_of_needed_attendees;
+    if (!m) return [];
+    const rows: Row[] = [
+      { icon: 'info-location', label: 'المكان', text: meetupPlace(m) || '—' },
+      { icon: 'info-calendar', label: 'التاريخ', text: `${hijriDay(m.date)} · ${gregorianDate(m.date)}` },
+      { icon: 'info-clock', label: 'الوقت', text: timeRange(m.date, m.end_date) },
+      { icon: 'info-user', label: 'المتطوعون', text: !m.state || m.state === 'upcoming' ? needText(m) : `${formatCount(m.number_of_attendees ?? 0)} متطوع مسجل` },
+    ];
+    if (m.target_meals) rows.push({ icon: 'utensils', label: 'الوجبات المستهدفة', text: `${formatCount(m.target_meals)} وجبة` });
+    if (m.beneficiaries_count) rows.push({ icon: 'users', label: 'عدد المستفيدين', text: `${formatCount(m.beneficiaries_count)} مستفيد` });
+    return rows;
   });
   progress = computed(() => {
     const m = this.meetup();
     if (!m?.number_of_needed_attendees) return 0;
     return Math.min(100, Math.round(((m.number_of_attendees ?? 0) / m.number_of_needed_attendees) * 100));
   });
-  ownerName = computed(() => {
+  owner = computed(() => {
     const o = this.meetup()?.owner;
-    return o && typeof o === 'object' ? o.name : '';
+    return o && typeof o === 'object' ? o : null;
   });
+  ownerAvatar = computed(() => (this.owner()?.profilePicture ? mediaUrl(this.owner()!.profilePicture) : null));
   isOwner = computed(() => {
     const o = this.meetup()?.owner;
     const ownerId = o && typeof o === 'object' ? o._id : o;
     return this.session.isAdmin() || (!!ownerId && ownerId === this.session.userId());
   });
-  location = computed(() => {
+  canReview = computed(() => {
     const m = this.meetup();
-    if (!m) return '';
-    return [m.location_ar || m.location_en, m.city_ar || m.city_en, m.country_ar || m.country_en].filter(Boolean).join('، ');
+    return !!m && m.state === 'completed' && m.my_registration?.status === 'approved' && !m.my_review && !this.reviewSent();
   });
-  mapUrl = computed(() => {
-    const m = this.meetup();
-    return m?.latitude != null && m?.longitude != null ? `https://www.google.com/maps?q=${m.latitude},${m.longitude}` : null;
-  });
+  myReviewPending = computed(() => this.reviewSent() || this.meetup()?.my_review?.status === 'pending');
 
   ngOnInit(): void {
+    const joinId = this.route.snapshot.queryParamMap.get('join');
+    if (joinId) {
+      if (this.session.isLoggedIn()) this.pendingJoin = joinId;
+      this.router.navigate([], { relativeTo: this.route, queryParams: { join: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const id = params.get('id');
       if (id) this.load(id);
     });
   }
 
-  private load(id: string, silent = false): void {
-    if (!silent) this.loading.set(true);
+  private load(id: string): void {
+    this.loading.set(true);
     this.notFound.set(false);
-    this.meetupsService.get(id).subscribe({
+    this.activeImage.set(0);
+    this.reviewSent.set(false);
+    this.myRating.set(0);
+    this.myComment = '';
+    this.meetupsApi.get(id).subscribe({
       next: m => {
         this.meetup.set(m);
-        if (!silent) this.activeImage.set(this.images()[0] ?? null);
         this.loading.set(false);
+        if (this.pendingJoin === m._id && !m.my_registration) void this.join();
+        this.pendingJoin = null;
       },
       error: () => {
         this.notFound.set(true);
         this.loading.set(false);
       },
     });
+    this.loadReviews(id);
   }
 
-  private goLogin(): void {
-    this.router.navigate(['/auth/login'], { queryParams: { returnUrl: this.router.url } });
-  }
-
-  register(): void {
-    const m = this.meetup();
-    const userId = this.session.userId();
-    if (!m || this.busy()) return;
-    if (!this.session.isLoggedIn() || !userId) return this.goLogin();
-    if (!this.session.isUser()) return;
-
-    this.busy.set(true);
-    this.meetupsService
-      .register(userId, m._id)
-      .pipe(
-        switchMap(() => this.auth.loadProfile()),
-        finalize(() => this.busy.set(false)),
-      )
-      .subscribe({
-        next: () => {
-          this.notify.success('تم تسجيلك في التجمع، جزاك الله خيراً');
-          this.load(m._id, true);
-        },
-        error: err => {
-          this.notify.error(err);
-          this.load(m._id, true);
-        },
-      });
-  }
-
-  async unregister(): Promise<void> {
-    const m = this.meetup();
-    const userId = this.session.userId();
-    if (!m || !userId || this.busy()) return;
-    const feedback = await this.confirm.prompt({
-      title: 'إلغاء التسجيل',
-      message: 'هل تريد إلغاء تسجيلك؟',
-      label: 'سبب الانسحاب (اختياري)',
-      confirmText: 'إلغاء التسجيل',
-      danger: true,
+  loadReviews(id = this.meetup()?._id): void {
+    if (!id) return;
+    this.reviewsLoading.set(true);
+    this.reviewsError.set(false);
+    this.meetupsApi.reviews(id, { limit: 20 }).subscribe({
+      next: res => {
+        this.reviews.set(res.items);
+        this.reviewsLoading.set(false);
+      },
+      error: () => {
+        this.reviewsLoading.set(false);
+        this.reviewsError.set(true);
+      },
     });
-    if (feedback === null) return;
+  }
 
-    this.busy.set(true);
-    this.meetupsService
-      .unregister(userId, m._id, feedback || undefined)
-      .pipe(
-        switchMap(() => this.auth.loadProfile()),
-        finalize(() => this.busy.set(false)),
-      )
+  imageUrl(img: MediaRef | undefined): string {
+    return img ? mediaUrl(img, MEETUP_FALLBACK_IMAGE) : MEETUP_FALLBACK_IMAGE;
+  }
+
+  stepImage(delta: number): void {
+    const n = this.images().length;
+    if (n > 1) this.activeImage.set((this.activeImage() + delta + n) % n);
+  }
+
+  async join(): Promise<void> {
+    const m = this.meetup();
+    if (!m) return;
+    const updated = await this.reg.join(m, `/meetups/${m._id}`);
+    if (updated) this.meetup.set({ ...m, ...updated });
+  }
+
+  async leave(): Promise<void> {
+    const m = this.meetup();
+    if (!m) return;
+    const updated = await this.reg.requestLeave(m);
+    if (updated) this.meetup.set({ ...m, ...updated });
+  }
+
+  submitReview(): void {
+    const m = this.meetup();
+    if (!m || !this.myRating() || this.sendingReview()) return;
+    this.sendingReview.set(true);
+    this.meetupsApi
+      .addReview(m._id, this.myRating(), this.myComment.trim() || undefined)
+      .pipe(finalize(() => this.sendingReview.set(false)))
       .subscribe({
         next: () => {
-          this.notify.success('تم إلغاء تسجيلك');
-          this.load(m._id, true);
+          this.reviewSent.set(true);
+          this.notify.success('شكرًا لك! سيظهر رأيك بعد مراجعة المنظم');
         },
-        error: err => this.notify.error(err),
+        error: err => this.notify.error(meetupErrorMessage(err)),
       });
+  }
+
+  reviewerName(r: Review): string {
+    return typeof r.user === 'object' && r.user ? r.user.name : 'متطوع';
+  }
+  reviewerAvatar(r: Review): string | null {
+    return typeof r.user === 'object' && r.user?.profilePicture ? mediaUrl(r.user.profilePicture) : null;
+  }
+  ago(d: string): string {
+    return timeAgo(d);
+  }
+  count(n: number | null | undefined): string {
+    return formatCount(n ?? 0);
   }
 }

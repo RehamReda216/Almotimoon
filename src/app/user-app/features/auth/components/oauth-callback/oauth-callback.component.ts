@@ -1,9 +1,10 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs';
 import { AuthService } from '../../../../../libs/services/api/auth.service';
+import { ButtonComponent } from '../../../../../libs/ui/design';
 import { NotifyService } from '../../../../../libs/ui/notify.service';
-import { LoaderComponent } from '../../../../../libs/ui/ui.components';
+import { AuthHeadingComponent } from '../../shared/auth-ui.components';
 import { AuthShellComponent } from '../auth-shell/auth-shell.component';
 
 /**
@@ -12,18 +13,23 @@ import { AuthShellComponent } from '../auth-shell/auth-shell.component';
  */
 @Component({
   selector: 'app-oauth-callback',
-  standalone: true,
-  imports: [RouterLink, LoaderComponent, AuthShellComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, ButtonComponent, AuthShellComponent, AuthHeadingComponent],
   template: `
-    <app-auth-shell heading="تسجيل الدخول">
-      @if (failed()) {
-        <p class="rounded-2xl bg-red-50 border border-red-200 p-4 text-red-700">تعذر إكمال تسجيل الدخول. حاول مرة أخرى.</p>
-        <a routerLink="/auth/login" class="block mt-4 text-center font-bold hover:underline">العودة لتسجيل الدخول</a>
-      } @else {
-        <app-loader />
-        <p class="text-center">جاري إكمال تسجيل الدخول...</p>
-      }
-    </app-auth-shell>`,
+    <app-auth-shell look="flow">
+      <div class="mx-auto w-full lg:max-w-[500px]" aria-live="polite">
+        @if (failed()) {
+          <app-auth-heading badge="lock" align="center-lg" eyebrow="تسجيل الدخول" title="تعذر إكمال تسجيل الدخول" text="حدث خطأ أثناء تسجيل الدخول باستخدام Google. حاول مرة أخرى." />
+          <a appBtn="auth" block routerLink="/auth/login" class="!min-h-[49px] !rounded-[11px] !text-[16px]">العودة لتسجيل الدخول</a>
+        } @else {
+          <app-auth-heading badge="lock" align="center-lg" eyebrow="تسجيل الدخول" title="جاري إكمال تسجيل الدخول..." text="لحظات ونأخذك إلى حسابك." />
+          <div class="flex justify-center lg:justify-center" role="status" aria-label="جاري التحميل">
+            <span class="h-9 w-9 animate-spin rounded-full border-[3px] border-primary-100 border-t-primary-700"></span>
+          </div>
+        }
+      </div>
+    </app-auth-shell>
+  `,
 })
 export class OauthCallbackComponent implements OnInit {
   private route = inject(ActivatedRoute);

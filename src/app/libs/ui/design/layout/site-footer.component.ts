@@ -26,18 +26,18 @@ interface FooterLink {
     <footer class="bg-primary-700 px-4 pb-8 pt-8 text-white md:px-8 md:pb-[18px] md:pt-[18px] lg:bg-brand lg:px-0 lg:pb-[18px] lg:pt-6">
       <!-- desktop -->
       <div class="hidden min-h-[387px] items-center justify-center gap-[98px] lg:flex">
-        <div class="flex w-[289px] flex-col items-center gap-3">
-          <a routerLink="/home" class="flex h-[94px] w-[289px] items-center justify-center rounded-[38px] bg-page" aria-label="مطعمون - الصفحة الرئيسية">
-            <img [src]="assets.logo" alt="مطعمون" class="h-[72px] w-auto" />
-          </a>
-          <p class="text-subtitle font-bold text-white">{{ slogan }}</p>
+        <a routerLink="/home" class="flex h-[94px] w-[289px] items-center justify-center rounded-[38px] bg-page" aria-label="مطعمون - الصفحة الرئيسية">
+          <img [src]="assets.logo" alt="مطعمون" class="h-[72px] w-auto" />
+        </a>
+        <div class="flex w-[400px] flex-col items-start gap-[34px] px-10">
+          <p class="w-full text-right text-[24px] font-bold leading-[29px] text-white">{{ slogan }}</p>
+          <nav aria-label="روابط التذييل" class="grid w-full grid-flow-col grid-rows-3 justify-start gap-x-5 gap-y-4 px-2.5 text-right text-[16px] font-normal leading-[19px] text-[#EFF6F2]">
+            @for (l of links(); track l.label) {
+              @if (l.path) { <a [routerLink]="l.path" class="hover:text-white hover:underline">{{ l.label }}</a> }
+              @else { <a [href]="l.href" target="_blank" rel="noopener" class="hover:text-white hover:underline">{{ l.label }}</a> }
+            }
+          </nav>
         </div>
-        <nav aria-label="روابط التذييل" class="grid w-[400px] grid-flow-col grid-rows-3 justify-center gap-x-6 gap-y-4 text-paragraph2 !font-normal text-[#EFF6F2]">
-          @for (l of links(); track l.label) {
-            @if (l.path) { <a [routerLink]="l.path" class="hover:text-white hover:underline">{{ l.label }}</a> }
-            @else { <a [href]="l.href" target="_blank" rel="noopener" class="hover:text-white hover:underline">{{ l.label }}</a> }
-          }
-        </nav>
         <ul class="flex flex-col gap-6" aria-label="تابعنا">
           @for (s of social(); track s.label) {
             <li><a [href]="s.href" target="_blank" rel="noopener" [attr.aria-label]="s.label" class="block transition hover:opacity-80"><img [src]="s.icon" alt="" class="h-[45px] w-[45px]" /></a></li>

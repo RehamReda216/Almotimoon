@@ -1,0 +1,21 @@
+/* Tablet / mobile governorate pill (meetups-tablet / -mobile "جميع المحافظات"): a 44px pill on top of the
+   DS labeled select; the DS component has no pill look, so it is restyled here. */
+:host ::ng-deep .gov-pill button[aria-haspopup='listbox'] {
+  height: 44px;
+  min-width: 0;
+  gap: 8px;
+  border-radius: 999px;
+  border-color: rgb(55 98 77 / 0.24);
+  background: rgb(239 246 242 / 0.65);
+  box-shadow: 0 3px 10px rgb(37 65 51 / 0.06);
+  padding: 0 16px;
+}
+:host ::ng-deep .gov-pill button[aria-haspopup='listbox'] > span:first-child,
+:host ::ng-deep .gov-pill button[aria-haspopup='listbox'] > span:nth-child(2) > span:first-child {
+  display: none;
+}
+:host ::ng-deep .gov-pill button[aria-haspopup='listbox'] > span:nth-child(2) > span:last-child {
+  font-size: 14.4px;
+  line-height: 22px;
+  color: #37624d;
+}

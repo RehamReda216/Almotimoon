@@ -38,6 +38,8 @@ export abstract class DsControlBase<T> implements ControlValueAccessor {
   success = input<string | null>(null);
   errorMessages = input<Record<string, string>>({});
   required = input(false, { transform: booleanAttribute });
+  /** Show the red `*` after the label. Off by default: the Figma frames don't draw it. */
+  showRequired = input(false, { transform: booleanAttribute });
   /** 'default' = form cards & modals (50px, #F8F6ED, #BEDACC); 'auth' = auth screens (48px, white, #DEDDD7). */
   variant = input<'default' | 'auth'>('default');
 
@@ -71,6 +73,8 @@ export abstract class DsControlBase<T> implements ControlValueAccessor {
     return this.messageFor(ctrl.errors);
   });
   readonly hasError = computed(() => !!this.errorText());
+  /** The asterisk is shown only when `showRequired` is set and the control is required. */
+  readonly showAsterisk = computed(() => this.showRequired() && this.isRequired());
   readonly isRequired = computed(() => {
     this.tick();
     return this.required() || !!this.ngControl?.control?.hasValidator?.(requiredRef);
@@ -113,12 +117,15 @@ export abstract class DsControlBase<T> implements ControlValueAccessor {
 
 const requiredRef = Validators.required;
 
-/** Shared Tailwind classes for text-like fields. */
+/**
+ * Shared Tailwind classes for text-like fields. The wrapper sets `--ds-ph` (placeholder colour) and the inner
+ * <input> uses `.ds-ph` (placeholder:text-[color:var(--ds-ph)]): auth #AAA9A3 (login-1/5/6), default #709E87 (feedback-modal).
+ */
 export function fieldClasses(variant: 'default' | 'auth', state: { error: boolean; success: boolean; disabled: boolean }): string {
   const base =
     variant === 'auth'
-      ? 'h-12 rounded-[11px] bg-white border-[0.67px] border-line-auth text-[14px] text-ink placeholder:text-[#AAA9A3]'
-      : 'h-[50px] rounded-xl bg-page border-[0.67px] border-line-input text-field text-ink placeholder:text-primary-500';
+      ? 'h-12 rounded-[11px] bg-white border-[0.67px] border-line-auth text-[14px] text-ink [--ds-ph:#AAA9A3]'
+      : 'h-[50px] rounded-xl bg-page border-[0.67px] border-line-input text-field text-ink [--ds-ph:#709E87]';
   const st = state.error
     ? '!border-danger focus-within:ring-danger/15'
     : state.success
@@ -131,3 +138,6 @@ export function fieldClasses(variant: 'default' | 'auth', state: { error: boolea
     state.disabled ? 'opacity-60 cursor-not-allowed bg-secondary-100' : '',
   ].join(' ');
 }
+
+/** Placeholder classes for the inner <input>/<textarea>, reading the wrapper's --ds-ph. */
+export const PLACEHOLDER_CLASS = 'placeholder:text-[color:var(--ds-ph,#AAA9A3)] placeholder:opacity-100';

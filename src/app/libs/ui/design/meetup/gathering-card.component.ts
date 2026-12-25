@@ -164,16 +164,19 @@ export type GatheringCardVariant = 'home' | 'upcoming' | 'past' | 'organizer';
             }
 
             @if (mine() && actionable()) {
-              <div class="mt-3 flex gap-2 rounded-[14px] bg-warning-soft px-2.5 py-[9px]" [class]="compact() ? 'flex-col-reverse' : 'flex-row-reverse items-stretch'">
-                <button appBtn size="sm" class="!rounded-[11px] !text-[12px]" [class.flex-1]="!compact()" (click)="attendance.emit(meetup())">
-                  <app-icon name="check" [size]="18" /> كشف الحضور
+              <!-- RTL order (org-1 / org-3 / kit-meetupcard): كشف الحضور on the right, then إغلاق التسجيل, إنهاء التجمع, ⋮ on the left.
+                   compact: the three small buttons on top, كشف الحضور full width below. -->
+              <div class="mt-3 flex gap-2 rounded-[14px] bg-warning-soft px-2.5 py-[9px]" [class]="compact() ? 'flex-col-reverse' : 'flex-row items-stretch'">
+                <button type="button" class="inline-flex h-[42px] items-center justify-center gap-2 rounded-[11px] border-[0.67px] border-primary-700 bg-primary-700 px-3 py-2 text-[9px] font-normal leading-[14px] text-white transition hover:bg-primary-600"
+                  [class.flex-1]="!compact()" (click)="attendance.emit(meetup())">
+                  <app-icon name="check" [size]="20" /> كشف الحضور
                 </button>
-                <div class="flex flex-row-reverse gap-2" [class.flex-1]="compact()">
-                  <button type="button" class="rounded-lg border-[0.67px] border-primary-700/25 bg-white px-3 py-2 text-[10px] text-[#49421D] transition hover:bg-page" [class.flex-1]="compact()"
+                <div class="flex gap-2" [class.flex-1]="compact()">
+                  <button type="button" class="h-[42px] whitespace-nowrap rounded-lg border-[0.67px] border-primary-700/[.24] bg-white px-3 py-2 text-[9px] font-normal leading-[14px] text-[#49421D] transition hover:bg-page" [class.flex-1]="compact()"
                     (click)="toggleRegistration.emit(meetup())">{{ meetup().registration_open === false ? 'فتح التسجيل' : 'إغلاق التسجيل' }}</button>
-                  <button type="button" class="rounded-lg border-[0.67px] border-primary-700/25 bg-white px-3 py-2 text-[10px] text-[#49421D] transition hover:bg-page" [class.flex-1]="compact()"
+                  <button type="button" class="h-[42px] whitespace-nowrap rounded-lg border-[0.67px] border-primary-700/[.24] bg-white px-3 py-2 text-[9px] font-normal leading-[14px] text-[#49421D] transition hover:bg-page" [class.flex-1]="compact()"
                     (click)="complete.emit(meetup())">إنهاء التجمع</button>
-                  <button type="button" class="grid w-10 shrink-0 place-items-center rounded-lg border-[0.67px] border-primary-700/25 bg-white text-ink transition hover:bg-page"
+                  <button type="button" class="grid h-[42px] w-10 shrink-0 place-items-center rounded-lg border-[0.67px] border-primary-700/[.24] bg-white text-ink transition hover:bg-page"
                     aria-label="خيارات أخرى" aria-haspopup="menu" (click)="menu.emit({ meetup: meetup(), event: $event })">
                     <app-icon name="ellipsis-vertical" [size]="18" />
                   </button>

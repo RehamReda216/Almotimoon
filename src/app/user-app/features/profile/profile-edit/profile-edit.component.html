@@ -1,0 +1,96 @@
+@let u = user();
+<div class="mx-auto w-full max-w-[1240px] px-[31px] pb-20 pt-[52px] md:px-[42px] md:pt-[37px] lg:px-0 lg:ps-[105px]">
+  <form [formGroup]="form" (ngSubmit)="save()" class="flex w-full max-w-[885px] flex-col gap-8 max-md:gap-[52px]" novalidate aria-labelledby="edit-title">
+    <h1 id="edit-title" class="sr-only">تعديل الملف الشخصي</h1>
+
+    <div class="flex flex-col gap-10 py-5 max-md:gap-6 max-md:py-0">
+      <!-- avatar -->
+      <div class="flex items-center gap-2 md:-me-2.5 md:gap-8 lg:me-0">
+        <app-avatar [src]="avatarSrc()" [name]="u?.name" [size]="150" ring="page" class="max-md:!h-[120px] max-md:!w-[120px]" />
+        <div class="flex flex-col items-center gap-4 md:items-start">
+          <p class="text-[20px] font-bold leading-[22px] text-ink">صورة الملف الشخصي</p>
+          <label class="ds-btn-secondary inline-flex h-[39px] w-[169px] cursor-pointer items-center justify-center rounded-10 text-[16px] font-bold text-primary-700 focus-within:ring-[3px] focus-within:ring-primary-200">
+            تغيير الصورة
+            <input type="file" accept="image/*" class="sr-only" (change)="onPicture($event)" />
+          </label>
+        </div>
+      </div>
+
+      <!-- details -->
+      <fieldset class="flex flex-col gap-4 md:px-0 lg:px-2.5" [disabled]="loading()">
+        <legend class="mb-4 text-[20px] font-bold leading-[22px] text-ink">تفاصيل المستخدم</legend>
+
+        <div class="grid gap-4 md:grid-cols-2 md:gap-6">
+          <div class="flex flex-col gap-2">
+            <label for="pe-name" class="text-[16px] leading-[22px] text-primary-700">الاسم</label>
+            <input id="pe-name" formControlName="name" autocomplete="name" [class]="input" [attr.aria-invalid]="invalid('name')" />
+            @if (invalid('name')) { <p class="text-[12px] text-danger" role="alert">الاسم مطلوب (حرفان على الأقل)</p> }
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="pe-title" class="text-[16px] leading-[22px] text-primary-700">اللقب</label>
+            <input id="pe-title" formControlName="title" autocomplete="organization-title" placeholder="مثال: مسؤول توزيع ميداني" [class]="input" />
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="pe-phone" class="text-[16px] leading-[22px] text-primary-700">رقم الهاتف</label>
+          <input id="pe-phone" type="tel" formControlName="phone_number" autocomplete="tel" inputmode="tel" dir="ltr" [class]="input + ' text-end'" [attr.aria-invalid]="invalid('phone_number')" />
+          @if (invalid('phone_number')) { <p class="text-[12px] text-danger" role="alert">رقم الهاتف غير صحيح</p> }
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="pe-address" class="text-[16px] leading-[22px] text-primary-700">العنوان</label>
+          <input id="pe-address" formControlName="address" autocomplete="street-address" [class]="input" />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="pe-email" class="text-[16px] leading-[22px] text-primary-700">البريد الالكتروني</label>
+            @if (u?.provider === 'local') {
+              <button type="button" class="text-[13px] font-bold text-primary-600 hover:underline" (click)="toggleEmail()">
+                {{ editingEmail() ? 'إلغاء تغيير البريد' : 'تغيير البريد' }}
+              </button>
+            }
+          </div>
+          <input id="pe-email" type="email" formControlName="email" autocomplete="email" dir="ltr" [readonly]="!editingEmail()"
+            [class]="input + ' text-end' + (editingEmail() ? '' : ' cursor-default text-primary-700/80')" [attr.aria-invalid]="invalid('email')" />
+          @if (invalid('email')) { <p class="text-[12px] text-danger" role="alert">أدخل بريدًا إلكترونيًا صحيحًا</p> }
+          @if (editingEmail()) {
+            <label for="pe-email-pass" class="mt-1 text-[14px] leading-[22px] text-primary-700">كلمة المرور الحالية (لتأكيد تغيير البريد)</label>
+            <input id="pe-email-pass" type="password" formControlName="email_password" autocomplete="current-password" [class]="input" />
+            @if (invalid('email_password')) { <p class="text-[12px] text-danger" role="alert">كلمة المرور مطلوبة لتغيير البريد</p> }
+          }
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="pe-nid" class="text-[16px] leading-[22px] text-primary-700">الرقم القومي</label>
+          <input id="pe-nid" formControlName="national_id" inputmode="numeric" maxlength="14" dir="ltr" [class]="input + ' text-end'" [attr.aria-invalid]="invalid('national_id')" />
+          @if (invalid('national_id')) { <p class="text-[12px] text-danger" role="alert">الرقم القومي 14 رقمًا</p> }
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <span id="pe-id-label" class="text-[16px] leading-[22px] text-primary-700">صورة بطاقة الرقم القومي</span>
+          <div class="flex flex-wrap gap-2" role="group" aria-labelledby="pe-id-label">
+            @for (side of sides; track side.key) {
+              @let preview = idPreviews()[side.key] ?? existingId()[side.key];
+              <label class="relative inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl bg-primary-100 px-3 py-3 md:px-4 transition hover:bg-primary-200/70 focus-within:ring-[3px] focus-within:ring-primary-200 max-md:flex-1 max-md:justify-start">
+                @if (preview) {
+                  <img [src]="preview" alt="" class="h-7 w-10 rounded object-cover" />
+                } @else {
+                  <app-icon name="plus" [size]="24" class="text-primary-700" />
+                }
+                <span class="whitespace-nowrap text-[14px] leading-[22px] md:text-[16px]" [class]="idFiles()[side.key] ? 'text-primary-700 font-medium' : 'text-primary-300'">{{ side.label }}</span>
+                <input type="file" accept="image/*" class="sr-only" (change)="onIdImage(side.key, $event)" [attr.aria-label]="side.label" />
+              </label>
+            }
+          </div>
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="flex flex-col items-center justify-center gap-4 md:flex-row">
+      <button appBtn type="submit" size="md" [loading]="saving()" class="!h-11 !w-full !rounded-10 md:!w-[210px]">حفظ</button>
+      <a appBtn="secondary" size="md" [routerLink]="backLink()" class="!h-11 !w-full !rounded-10 md:!w-[310px]">عودة إلي صفحتي</a>
+    </div>
+  </form>
+</div>
