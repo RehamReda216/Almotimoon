@@ -10,8 +10,11 @@ import { EGYPT_CENTER, GOVERNORATE_CENTERS } from './governorate-centers';
 
 type StateTab = '' | 'upcoming' | 'ongoing' | 'completed' | 'cancelled';
 const PAGE = 30;
-/** OSM embed half-height of the bounding box per zoom step. */
-const SPANS = [3.2, 1.6, 0.8, 0.4, 0.2, 0.1, 0.05, 0.025, 0.012];
+/** Google Maps zoom levels our +/− buttons step through (5 = all of Egypt … 16 = street). */
+const ZOOMS = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+const ZOOM_EGYPT = 1;       // 6
+const ZOOM_GOVERNORATE = 5; // 10
+const ZOOM_EXACT = 9;       // 14
 
 @Component({
   selector: 'app-admin-meetups',
@@ -88,10 +91,10 @@ const SPANS = [3.2, 1.6, 0.8, 0.4, 0.2, 0.1, 0.05, 0.025, 0.012];
         </div>
         <div class="relative flex-1 overflow-hidden bg-[#DDDDDD]">
           @if (mapUrl(); as url) {
-            <!-- the embed's own zoom buttons sit on the right edge: shift it so only our (Figma) controls show; attribution stays visible -->
-            <iframe [src]="url" class="absolute inset-y-0 left-0 h-full w-[calc(100%+48px)] max-w-none border-0" title="خريطة موقع التجمع" loading="lazy" referrerpolicy="no-referrer"></iframe>
+            <!-- Google Maps embed (no API key needed); "View larger map" sits top-left, so our zoom buttons go bottom-left -->
+            <iframe [src]="url" class="absolute inset-0 h-full w-full border-0" title="خريطة موقع التجمع" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
           }
-          <div class="absolute left-2.5 top-2.5 z-10 flex flex-col overflow-hidden rounded border-2 border-black/20 bg-white">
+          <div class="absolute bottom-6 left-2.5 z-10 flex flex-col overflow-hidden rounded border-2 border-black/20 bg-white">
             <button type="button" (click)="zoomBy(1)" [disabled]="zoom() >= spans.length - 1" class="h-[30px] w-[30px] font-mono text-[22px] leading-[30px] text-black hover:bg-[#f4f4f4] disabled:text-black/30" aria-label="تكبير">+</button>
             <button type="button" (click)="zoomBy(-1)" [disabled]="zoom() <= 0" class="h-[30px] w-[30px] border-t border-black/10 font-mono text-[22px] leading-[30px] text-black hover:bg-[#f4f4f4] disabled:text-black/30" aria-label="تصغير">−</button>
           </div>
@@ -132,7 +135,7 @@ export class AdminMeetupsComponent implements OnInit {
   private sanitizer = inject(DomSanitizer);
 
   readonly card = DASH_CARD;
-  readonly spans = SPANS;
+  readonly spans = ZOOMS;
   items = signal<AdminMeetupRow[]>([]);
   total = signal(0);
   counts = signal<AdminMeetupCounts | null>(null);
@@ -142,7 +145,7 @@ export class AdminMeetupsComponent implements OnInit {
   state = signal<StateTab>('');
   page = 1;
   selected = signal<AdminMeetupRow | null>(null);
-  zoom = signal(4);
+  zoom = signal(ZOOM_GOVERNORATE);
   editorOpen = signal(false);
   editing = signal<AdminMeetupRow | null>(null);
   savingImage = signal(false);
@@ -161,14 +164,13 @@ export class AdminMeetupsComponent implements OnInit {
 
   hasMore = computed(() => this.items().length < this.total());
 
+  /** Google Maps embed: a pin on the selected meetup (exact lat/lng, else its governorate centre). */
   mapUrl = computed<SafeResourceUrl | null>(() => {
     const s = this.selected();
     const [lat, lng] = s ? this.coords(s) : EGYPT_CENTER;
-    const span = SPANS[s ? this.zoom() : 1];
-    const ratio = 1.4;
-    const bbox = [lng - span * ratio, lat - span, lng + span * ratio, lat + span].map(n => n.toFixed(5)).join(',');
-    const marker = s ? `&marker=${lat.toFixed(5)},${lng.toFixed(5)}` : '';
-    return this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik${marker}`);
+    const z = ZOOMS[s ? this.zoom() : ZOOM_EGYPT];
+    const where = s ? `q=${lat.toFixed(5)},${lng.toFixed(5)}` : `ll=${lat.toFixed(5)},${lng.toFixed(5)}`;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(`https://maps.google.com/maps?${where}&z=${z}&hl=ar&output=embed`);
   });
 
   ngOnInit(): void {
@@ -210,11 +212,11 @@ export class AdminMeetupsComponent implements OnInit {
 
   select(m: AdminMeetupRow): void {
     this.selected.set(m);
-    this.zoom.set(this.hasExactLocation(m) ? 6 : 4);
+    this.zoom.set(this.hasExactLocation(m) ? ZOOM_EXACT : ZOOM_GOVERNORATE);
   }
 
   zoomBy(d: number): void {
-    this.zoom.update(z => Math.min(SPANS.length - 1, Math.max(0, z + d)));
+    this.zoom.update(z => Math.min(ZOOMS.length - 1, Math.max(0, z + d)));
   }
 
   hasExactLocation(m: AdminMeetupRow): boolean {

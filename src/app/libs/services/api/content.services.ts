@@ -90,6 +90,7 @@ export interface RegistrationUpdate {
   status?: 'approved' | 'rejected';
   task?: string;
   attendance?: AttendanceStatus;
+  trust_mark?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -159,7 +160,7 @@ export class MeetupsService {
     return this.api.patch<Registration>(`/meetups/${id}/registrations/${regId}`, changes);
   }
   /** كشف الحضور: sets attendance_taken=true. */
-  saveAttendance(id: string, items: { registration_id: string; attendance: AttendanceStatus }[]): Observable<unknown> {
+  saveAttendance(id: string, items: { registration_id: string; attendance: AttendanceStatus; trust_mark?: boolean }[]): Observable<unknown> {
     return this.api.put(`/meetups/${id}/attendance`, { items });
   }
   /** Published reviews (public). */

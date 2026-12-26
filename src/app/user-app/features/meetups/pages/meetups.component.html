@@ -74,7 +74,7 @@
           aria-label="قائمة التجمعات الحالية" tabindex="0">
           @for (m of upcoming(); track m._id) {
             <app-meetup-upcoming-card dir="rtl" class="w-[min(346px,calc(100%-30px))] shrink-0 snap-start md:w-[608px] lg:w-[605px]"
-              [meetup]="m" [busy]="reg.busyId() === m._id" [kitchen]="session.isKitchen()" (join)="join($event)" (leave)="leave($event)" />
+              [meetup]="m" [busy]="reg.busyId() === m._id" [kitchen]="session.isKitchen()" [role]="session.role()" (join)="join($event)" (leave)="leave($event)" />
           }
         </div>
         @if (upcoming().length > 1) {

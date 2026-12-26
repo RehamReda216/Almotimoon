@@ -6,6 +6,7 @@ import { finalize } from 'rxjs';
 import { Kitchen, Meal, MediaRef } from '../../../../../libs/models/api.models';
 import { MealsService, OrdersService } from '../../../../../libs/services/api/content.services';
 import { SessionService } from '../../../../../libs/services/session.service';
+import { TRUST_MARKS_TO_VERIFY } from '../../../../../libs/utils/labels';
 import { NotifyService } from '../../../../../libs/ui/notify.service';
 import {
   AvatarComponent, ButtonComponent, DsEmptyStateComponent, IconComponent, IconName, PillComponent, SkeletonComponent, TextareaFieldComponent,
@@ -28,6 +29,7 @@ export class MealDetailsComponent implements OnInit {
   private notify = inject(NotifyService);
   private destroyRef = inject(DestroyRef);
   session = inject(SessionService);
+  protected readonly marksToVerify = TRUST_MARKS_TO_VERIFY;
 
   meal = signal<Meal | null>(null);
   loading = signal(true);

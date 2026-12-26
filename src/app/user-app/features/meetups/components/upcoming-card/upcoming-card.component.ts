@@ -75,6 +75,8 @@ export class MeetupUpcomingCardComponent {
   meetup = input.required<Meetup>();
   busy = input(false, { transform: booleanAttribute });
   kitchen = input(false, { transform: booleanAttribute });
+  /** viewer role: only normal volunteers see the approval hint */
+  role = input<string | null>(null);
   join = output<Meetup>();
   leave = output<Meetup>();
 
@@ -93,7 +95,7 @@ export class MeetupUpcomingCardComponent {
       { icon: 'info-user', text: needText(m) },
     ];
   });
-  action = computed(() => meetupAction(this.meetup(), { kitchen: this.kitchen() }));
+  action = computed(() => meetupAction(this.meetup(), { kitchen: this.kitchen(), role: this.role() }));
   hint = computed(() => { const a = this.action(); return a.kind === 'join' ? a.hint ?? '' : ''; });
   status = computed(() => { const a = this.action(); return a.kind === 'leave' || a.kind === 'status' ? a.status : ''; });
   statusTone = computed(() => { const a = this.action(); return a.kind === 'leave' || a.kind === 'status' ? a.tone : 'success'; });

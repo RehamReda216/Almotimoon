@@ -15,16 +15,19 @@ export function formatCountdown(seconds: number): string {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** True when the request never reached the server (status 0 or the browser is offline). */
-export function isOffline(err: unknown): boolean {
-  const e = err as Partial<AppError> | null;
-  return (typeof navigator !== 'undefined' && navigator.onLine === false) || e?.status === 0;
+/** The browser itself has no connection (signup-sec2 "لا يوجد اتصال بالإنترنت"). */
+export function isOffline(_err?: unknown): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
-/** Server-side failure we can't explain to the user (signup-sec1). */
+/**
+ * Failure we can't explain to the user (signup-sec1): a server error, or the server could not be
+ * reached while the browser is online (status 0: backend / tunnel down, CORS), which is not the
+ * user's internet connection.
+ */
 export function isUnexpected(err: unknown): boolean {
-  const s = (err as Partial<AppError> | null)?.status ?? 0;
-  return s >= 500;
+  const s = (err as Partial<AppError> | null)?.status;
+  return s === undefined || s === 0 || s >= 500;
 }
 
 /** Signal that follows a media query (e.g. the Figma desktop breakpoint ≥ 1024px). */

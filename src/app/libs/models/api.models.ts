@@ -217,6 +217,10 @@ export interface Meetup {
   rating_avg?: number | null;
   reviews_count?: number;
   my_registration?: MyRegistration | null;
+  /** true when the signed-in user organizes this meetup (owners cannot join their own meetup) */
+  is_owner?: boolean;
+  /** owner only: join requests waiting for approval */
+  pending_count?: number;
   /** GET /users/me/meetups past list only */
   my_review?: Pick<Review, '_id' | 'rating' | 'comment' | 'status' | 'createdAt'> | null;
   createdAt?: string;
@@ -277,6 +281,10 @@ export interface Registration {
   task?: string;
   attendance: AttendanceStatus;
   points_awarded?: boolean;
+  /** organizer's trust mark (commitment and good conduct) for a present volunteer */
+  trust_mark?: boolean;
+  /** the mark was already added to the volunteer's account (cannot be taken back) */
+  trust_mark_awarded?: boolean;
   cancel_reason?: string;
   createdAt?: string;
   updatedAt?: string;

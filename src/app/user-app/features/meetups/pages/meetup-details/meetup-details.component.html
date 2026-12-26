@@ -134,8 +134,13 @@
 
         @if (isOwner()) {
           <div class="flex gap-2">
-            <a appBtn="outline" size="sm" class="flex-1" [routerLink]="['/organizer/meetups', m._id, 'edit']">تعديل التجمع</a>
-            <a appBtn="outline" size="sm" class="flex-1" [routerLink]="['/organizer/meetups', m._id, 'attendees']">المتطوعون</a>
+            <a appBtn="outline" size="sm" class="flex-1" routerLink="/organizer" [queryParams]="{ edit: m._id }">تعديل التجمع</a>
+            <a appBtn="outline" size="sm" class="relative flex-1" routerLink="/organizer" [queryParams]="{ volunteers: m._id }">
+              المتطوعون
+              @if (m.pending_count) {
+                <span class="absolute -top-2 end-2 rounded-full bg-warning px-2 text-[11px] leading-5 text-white" [attr.aria-label]="m.pending_count + ' طلبات انضمام'">{{ m.pending_count }}</span>
+              }
+            </a>
           </div>
         }
       </aside>

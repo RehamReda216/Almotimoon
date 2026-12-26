@@ -43,6 +43,8 @@ const MESSAGE_MAP: [string, string][] = [
   ['Password must', 'كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على رقم ورمز خاص'],
   ['Invalid password format', 'كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على رقم ورمز خاص'],
   ['User already registered for this meetup', 'أنت مسجل بالفعل في هذا التجمع'],
+  ['Only verified volunteers can order meals', 'طلب الوجبات متاح للمتطوعين الموثّقين فقط. احصل على 4 علامات ثقة من التجمعات لتصبح موثّقًا'],
+  ['You cannot join a meetup you organize', 'أنت منظم هذا التجمع، لا يمكنك التسجيل فيه كمتطوع'],
   ['Meetup is full or you are already registered', 'التجمع مكتمل أو أنك مسجل بالفعل'],
   ['This meetup is already full', 'اكتمل عدد المتطوعين في هذا التجمع'],
   ['Cannot register for past meetups', 'لا يمكن التسجيل في تجمع انتهى موعده'],

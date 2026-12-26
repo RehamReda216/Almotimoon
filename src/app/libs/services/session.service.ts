@@ -53,6 +53,10 @@ export class SessionService {
   /** Role from the profile when loaded (fresh), else from the token. */
   readonly role = computed<Role | null>(() => (this.isUser() ? this.user()?.role ?? this.payload()?.role ?? null : null));
   readonly isAdmin = computed(() => this.role() === 'admin');
+  /** Meal orders: verified volunteers, campaign owners and admins. New ("normal") volunteers must earn 4 trust marks first. */
+  readonly mustVerifyToOrder = computed(() => this.isUser() && this.role() === 'normal');
+  /** trust marks collected so far (profile, when loaded) */
+  readonly trustMarks = computed(() => this.user()?.trustMarks ?? 0);
 
   hasRole(...roles: Role[]): boolean {
     const role = this.role();

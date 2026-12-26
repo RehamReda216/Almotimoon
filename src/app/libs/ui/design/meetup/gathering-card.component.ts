@@ -35,10 +35,17 @@ export type GatheringCardVariant = 'home' | 'upcoming' | 'past' | 'organizer';
       <!-- ─────────────── HOME ─────────────── -->
       @case ('home') {
         <article class="flex h-full flex-col overflow-hidden rounded-[30px] bg-page shadow-card">
-          <a [routerLink]="link()" class="relative block h-[220px] shrink-0 overflow-hidden rounded-[30px] md:h-[286px]" [attr.aria-label]="title()">
-            <img [src]="image()" [alt]="title()" loading="lazy" class="h-full w-full object-cover" />
-            @if (mapsUrl()) { <app-icon name="map-badge" [size]="56" class="absolute left-4 top-4" /> }
-          </a>
+          <div class="relative h-[220px] shrink-0 overflow-hidden rounded-[30px] md:h-[286px]">
+            <a [routerLink]="link()" class="block h-full w-full" [attr.aria-label]="title()">
+              <img [src]="image()" [alt]="title()" loading="lazy" class="h-full w-full object-cover" />
+            </a>
+            @if (mapsUrl()) {
+              <a [href]="mapsUrl()" target="_blank" rel="noopener" class="absolute left-4 top-4 rounded-full transition hover:scale-105"
+                [attr.aria-label]="'فتح موقع ' + title() + ' في خرائط جوجل'" title="فتح الموقع في خرائط جوجل">
+                <app-icon name="map-badge" [size]="56" />
+              </a>
+            }
+          </div>
           <div class="flex flex-1 flex-col gap-4 px-6 pb-6 pt-5">
             <h3 class="text-center text-[24px] font-bold leading-9 text-primary-700 md:text-[32px] md:leading-[48px]">
               <a [routerLink]="link()" class="hover:underline">{{ title() }}</a>
@@ -132,13 +139,20 @@ export type GatheringCardVariant = 'home' | 'upcoming' | 'past' | 'organizer';
       <!-- ─────────────── ORGANIZER ─────────────── -->
       @default {
         <article class="flex h-full flex-col overflow-hidden rounded-3xl border-[0.67px] border-line-card bg-white shadow-org-card">
-          <a [routerLink]="link()" class="relative block h-[220px] shrink-0 overflow-hidden" [attr.aria-label]="title()">
-            <img [src]="image()" [alt]="title()" loading="lazy" class="h-full w-full object-cover" />
-            <app-icon name="map-badge" [size]="56" class="absolute left-6 top-4" />
-            @if (stateBadge(); as b) {
-              <span class="absolute right-4 top-4 rounded-full px-3 py-1 text-[12px] font-bold shadow-badge" [class]="b.cls">{{ b.label }}</span>
+          <div class="relative h-[220px] shrink-0 overflow-hidden">
+            <a [routerLink]="link()" class="block h-full w-full" [attr.aria-label]="title()">
+              <img [src]="image()" [alt]="title()" loading="lazy" class="h-full w-full object-cover" />
+            </a>
+            @if (mapsUrl()) {
+              <a [href]="mapsUrl()" target="_blank" rel="noopener" class="absolute left-6 top-4 rounded-full transition hover:scale-105"
+                [attr.aria-label]="'فتح موقع ' + title() + ' في خرائط جوجل'" title="فتح الموقع في خرائط جوجل">
+                <app-icon name="map-badge" [size]="56" />
+              </a>
             }
-          </a>
+            @if (stateBadge(); as b) {
+              <span class="pointer-events-none absolute right-4 top-4 rounded-full px-3 py-1 text-[12px] font-bold shadow-badge" [class]="b.cls">{{ b.label }}</span>
+            }
+          </div>
           <div class="flex flex-1 flex-col px-[22px] pb-3.5 pt-5">
             <h3 class="text-[18px] font-medium leading-7 text-primary-700"><a [routerLink]="link()" class="hover:underline">{{ title() }}</a></h3>
             @if (description()) { <p class="line-clamp-2 pt-1.5 text-[12px] leading-[18px] text-ink">{{ description() }}</p> }
@@ -156,6 +170,12 @@ export type GatheringCardVariant = 'home' | 'upcoming' | 'past' | 'organizer';
               }
             </div>
 
+            @if (mine() && meetup().pending_count) {
+              <div class="mt-3 flex items-center justify-between gap-2 rounded-[7px] bg-warning-soft px-3 py-2 text-tiny text-warning">
+                <span>{{ meetup().pending_count }} {{ meetup().pending_count === 1 ? 'طلب انضمام بانتظار موافقتك' : 'طلبات انضمام بانتظار موافقتك' }}</span>
+                <button type="button" class="font-medium underline" (click)="requests.emit(meetup())">مراجعة الطلبات</button>
+              </div>
+            }
             @if (mine() && attendanceNote(); as note) {
               <div class="mt-3 flex items-center justify-between gap-2 rounded-[7px] px-3 py-2 text-tiny" [class]="note.ok ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger-text'">
                 <span>{{ note.text }}</span>
@@ -207,6 +227,8 @@ export class GatheringCardComponent {
   attendance = output<Meetup>();
   toggleRegistration = output<Meetup>();
   complete = output<Meetup>();
+  /** organizer variant: open the join-requests dialog */
+  requests = output<Meetup>();
   menu = output<{ meetup: Meetup; event: MouseEvent }>();
 
   reviewIndex = signal(0);
@@ -223,10 +245,13 @@ export class GatheringCardComponent {
     const gov = m.governorate || ar(m.city_ar, m.city_en);
     return [gov, m.meeting_point || loc].filter(Boolean).join(' - ');
   });
+  /** google_maps_url, else lat/lng, else a Maps search for the place text (so every card has a map link) */
   mapsUrl = computed(() => {
     const m = this.meetup();
     if (m.google_maps_url) return m.google_maps_url;
-    return m.latitude != null && m.longitude != null ? `https://www.google.com/maps/search/?api=1&query=${m.latitude},${m.longitude}` : '';
+    if (m.latitude != null && m.longitude != null) return `https://www.google.com/maps/search/?api=1&query=${m.latitude},${m.longitude}`;
+    const place = this.place();
+    return place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place + ' - ' + (ar(m.country_ar, m.country_en) || 'مصر'))}` : '';
   });
   timeText = computed(() => timeRange(this.meetup().date, this.meetup().end_date));
   needText = computed(() => {
@@ -259,6 +284,7 @@ export class GatheringCardComponent {
 
   canJoin = computed(() => {
     const m = this.meetup();
+    if (m.is_owner) return false;
     if (m.my_registration && m.my_registration.status !== 'rejected') return false;
     if (m.registration_open === false) return false;
     if (m.state && m.state !== 'upcoming') return false;
@@ -267,6 +293,7 @@ export class GatheringCardComponent {
   joinLabel = computed(() => {
     const m = this.meetup();
     const reg = m.my_registration?.status;
+    if (m.is_owner) return 'أنت منظم هذا التجمع';
     if (reg === 'approved') return 'أنت مسجل في هذا التجمع';
     if (reg === 'pending') return 'طلبك قيد المراجعة';
     if (m.state === 'cancelled') return 'تم إلغاء التجمع';

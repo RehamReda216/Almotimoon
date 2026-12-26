@@ -97,6 +97,13 @@
 
           @if (session.isKitchen()) {
             <p class="rounded-xl bg-warning-soft p-4 text-[14px] font-medium text-warning">سجّل الدخول بحساب متطوع لطلب الوجبات.</p>
+          } @else if (session.mustVerifyToOrder()) {
+          <div class="flex flex-col gap-3 rounded-xl bg-warning-soft p-4 text-[14px] font-medium leading-6 text-[#6D632C]">
+            <p class="flex items-start gap-2"><app-icon name="star" [size]="20" class="mt-0.5 shrink-0 text-warning" />
+              طلب الوجبات متاح للمتطوعين الموثّقين. شارك في التجمعات واحصل على {{ marksToVerify }} علامات ثقة من المنظمين لتصبح متطوعًا موثّقًا.</p>
+            <p class="text-[13px]">رصيدك الحالي: {{ session.trustMarks() }} من {{ marksToVerify }}</p>
+            <a routerLink="/meetups" class="self-start font-bold text-primary-700 underline">تصفح التجمعات القادمة</a>
+          </div>
           } @else if (!available()) {
             <p class="rounded-xl bg-danger-soft p-4 text-[14px] font-medium text-danger-text">هذه الوجبة غير متاحة حاليًا.</p>
           } @else {

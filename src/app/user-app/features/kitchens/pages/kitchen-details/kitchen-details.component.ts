@@ -6,6 +6,7 @@ import { finalize, forkJoin } from 'rxjs';
 import { Kitchen, Meal } from '../../../../../libs/models/api.models';
 import { KitchensService, OrdersService } from '../../../../../libs/services/api/content.services';
 import { SessionService } from '../../../../../libs/services/session.service';
+import { TRUST_MARKS_TO_VERIFY } from '../../../../../libs/utils/labels';
 import { NotifyService } from '../../../../../libs/ui/notify.service';
 import {
   AvatarComponent, ButtonComponent, DsEmptyStateComponent, IconComponent, SkeletonComponent, TextareaFieldComponent,
@@ -28,6 +29,7 @@ export class KitchenDetailsComponent implements OnInit {
   private notify = inject(NotifyService);
   private destroyRef = inject(DestroyRef);
   session = inject(SessionService);
+  protected readonly marksToVerify = TRUST_MARKS_TO_VERIFY;
 
   kitchen = signal<Kitchen | null>(null);
   meals = signal<Meal[]>([]);

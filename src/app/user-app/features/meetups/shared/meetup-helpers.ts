@@ -9,6 +9,7 @@ const EXTRA_MESSAGES: [string, string][] = [
   ['Your registration for this meetup was declined', 'اعتذر المنظم عن قبول طلبك في هذا التجمع'],
   ['Cannot leave a meetup that has already ended', 'لا يمكن الاعتذار عن تجمع انتهى بالفعل'],
   ['Meetup not found', 'التجمع غير موجود'],
+  ['You cannot join a meetup you organize', 'أنت منظم هذا التجمع، لا يمكنك التسجيل فيه كمتطوع'],
 ];
 
 export function meetupErrorMessage(err: unknown): string {
@@ -18,10 +19,15 @@ export function meetupErrorMessage(err: unknown): string {
   return hit ? hit[1] : e.message;
 }
 
-/** google_maps_url, or a Maps search link from lat/lng, or '' */
+/**
+ * Google Maps link for a meetup: its google_maps_url, else a search for its lat/lng,
+ * else a search for "governorate - meeting point". '' only when the meetup has no place at all.
+ */
 export function meetupMapsUrl(m: Meetup): string {
   if (m.google_maps_url) return m.google_maps_url;
-  return m.latitude != null && m.longitude != null ? `https://www.google.com/maps/search/?api=1&query=${m.latitude},${m.longitude}` : '';
+  if (m.latitude != null && m.longitude != null) return `https://www.google.com/maps/search/?api=1&query=${m.latitude},${m.longitude}`;
+  const place = [meetupPlace(m), ar(m.country_ar, m.country_en) || 'مصر'].filter(Boolean).join(' - ');
+  return meetupPlace(m) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : '';
 }
 
 export function meetupTitle(m: Meetup): string {
@@ -75,8 +81,12 @@ export type MeetupAction =
   | { kind: 'status'; label: string; status: string; tone: 'success' | 'waiting' }
   | { kind: 'disabled'; label: string };
 
-/** What the volunteer can do with this meetup (join / leave / nothing and why). */
-export function meetupAction(m: Meetup, opts: { kitchen: boolean }): MeetupAction {
+/**
+ * What the volunteer can do with this meetup (join / leave / nothing and why).
+ * `role` decides the approval hint: only normal volunteers wait for the organizer; verified ones join directly.
+ */
+export function meetupAction(m: Meetup, opts: { kitchen: boolean; role?: string | null }): MeetupAction {
+  if (m.is_owner) return { kind: 'disabled', label: 'أنت منظم هذا التجمع' };
   const reg = m.my_registration?.status;
   const upcoming = !m.state || m.state === 'upcoming';
   if (reg === 'approved') {
@@ -96,5 +106,6 @@ export function meetupAction(m: Meetup, opts: { kitchen: boolean }): MeetupActio
   if (m.registration_open === false) return { kind: 'disabled', label: 'التسجيل مغلق' };
   if (m.remaining_spots === 0) return { kind: 'disabled', label: 'اكتمل العدد' };
   if (opts.kitchen) return { kind: 'disabled', label: 'الانضمام متاح لحسابات المتطوعين' };
-  return { kind: 'join', label: 'انضم للتجمع', hint: m.requires_approval ? 'الانضمام يتطلب موافقة المنظم' : undefined };
+  const waits = m.requires_approval && (!opts.role || opts.role === 'normal');
+  return { kind: 'join', label: 'انضم للتجمع', hint: waits ? 'الانضمام يتطلب موافقة المنظم' : undefined };
 }

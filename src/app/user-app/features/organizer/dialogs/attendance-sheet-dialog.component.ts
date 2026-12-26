@@ -4,6 +4,7 @@ import { MeetupsService } from '../../../../libs/services/api/content.services';
 import { DialogComponent, IconComponent, NotifyService, SkeletonComponent } from '../../../../libs/ui/design';
 import { AppError } from '../../../../libs/utils/errors';
 import { mediaUrl } from '../../../../libs/utils/format';
+import { TRUST_MARKS_TO_VERIFY } from '../../../../libs/utils/labels';
 import { ORG_PRIMARY_BTN } from './org-dialog.styles';
 
 interface SheetRow {
@@ -11,10 +12,16 @@ interface SheetRow {
   name: string;
   avatar: string;
   attendance: AttendanceStatus;
+  /** organizer's trust mark for this meetup (only for present volunteers) */
+  trustMark: boolean;
+  /** already added to the volunteer's account: locked */
+  awarded: boolean;
 }
 
 /**
- * org-d3 "كشف الحضور الرقمي": mark each approved volunteer present / absent and save.
+ * org-d3 "كشف الحضور الرقمي": mark each approved volunteer present / absent and, for present ones,
+ * optionally give a trust mark (commitment and good conduct). One mark per meetup; 4 marks from
+ * 4 meetups make a new volunteer "verified". Marks and +10 points are added when the meetup ends.
  *   <app-attendance-sheet-dialog [(open)]="sheetOpen" [meetup]="m" (saved)="onSaved($event)" />
  */
 @Component({
@@ -25,10 +32,14 @@ interface SheetRow {
     <app-dialog [(open)]="open" look="dialog" title="كشف الحضور الرقمي" panelClass="sm:!max-w-[650px]">
       <div class="flex flex-col pt-[22px]">
         <p class="rounded-lg bg-primary-100 p-[11px] text-center text-[11px] leading-4 text-success">يرجى تحديد حالة الحضور لكل متطوع ميدانياً</p>
+        <p class="mt-2 flex items-start gap-1.5 rounded-lg bg-warning-soft p-[11px] text-[11px] leading-4 text-[#6D632C]">
+          <app-icon name="star" [size]="16" class="shrink-0 text-warning" />
+          <span>امنح «علامة ثقة» للمتطوع الحاضر الملتزم وحسن التعامل. علامة واحدة لكل تجمع، وعند جمع {{ marksToVerify }} علامات من {{ marksToVerify }} تجمعات يصبح المتطوع موثّقًا ويمكنه طلب الوجبات.</span>
+        </p>
 
         <div class="flex flex-col items-center gap-1 px-2 py-4" aria-live="polite">
           <p class="text-[25px] font-bold leading-[38px] text-success" dir="ltr">{{ presentCount() }}/{{ rows().length }}</p>
-          <p class="text-[10px] leading-[15px] text-muted">حاضرون حتى الآن</p>
+          <p class="text-[10px] leading-[15px] text-muted">حاضرون حتى الآن · {{ markedCount() }} علامات ثقة</p>
         </div>
 
         @if (loading()) {
@@ -56,6 +67,14 @@ interface SheetRow {
                   <span class="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-[#E1EEE7] text-[11px] leading-4 text-success" aria-hidden="true">{{ r.name.charAt(0) }}</span>
                 }
                 <span class="min-w-0 flex-1 truncate text-[11px] font-bold leading-4 text-[#49421D]">{{ r.name }}</span>
+                <button type="button" role="switch" [attr.aria-checked]="r.trustMark" (click)="toggleMark(r.id)"
+                  [disabled]="r.attendance !== 'present' || r.awarded"
+                  [attr.title]="r.awarded ? 'أضيفت علامة الثقة إلى حساب المتطوع' : r.attendance !== 'present' ? 'حدد الحضور أولاً' : 'علامة ثقة: التزام وحسن تعامل'"
+                  class="inline-flex h-[35px] shrink-0 items-center justify-center gap-1.5 rounded-lg border-[0.67px] px-2.5 text-[9px] leading-[14px] transition disabled:cursor-not-allowed"
+                  [class]="r.trustMark ? 'border-warning bg-warning-soft text-[#6D632C]' : 'border-line text-[#49421D]/70 hover:bg-white disabled:opacity-40'">
+                  <app-icon name="star" [size]="16" [class]="r.trustMark ? 'text-warning' : ''" />
+                  <span>علامة ثقة</span>
+                </button>
                 <div class="flex shrink-0 gap-1.5" role="radiogroup" [attr.aria-label]="'حضور ' + r.name">
                   <button type="button" role="radio" [attr.aria-checked]="r.attendance === 'absent'" (click)="mark(r.id, 'absent')"
                     class="inline-flex h-[35px] items-center justify-center gap-2 rounded-lg border-[0.67px] px-2.5 text-[9px] leading-[14px] transition"
@@ -101,6 +120,8 @@ export class AttendanceSheetDialogComponent {
   saving = signal(false);
   saveError = signal('');
   presentCount = computed(() => this.rows().filter(r => r.attendance === 'present').length);
+  markedCount = computed(() => this.rows().filter(r => r.trustMark).length);
+  protected readonly marksToVerify = TRUST_MARKS_TO_VERIFY;
 
   constructor() {
     effect(() => {
@@ -129,11 +150,22 @@ export class AttendanceSheetDialogComponent {
 
   private toRow(r: Registration): SheetRow {
     const u: Partial<RegistrationUser> = typeof r.user === 'object' && r.user ? r.user : {};
-    return { id: r._id, name: u.name || 'متطوع', avatar: u.profilePicture?.url ? mediaUrl(u.profilePicture, '') : '', attendance: r.attendance ?? 'pending' };
+    return {
+      id: r._id, name: u.name || 'متطوع', avatar: u.profilePicture?.url ? mediaUrl(u.profilePicture, '') : '', attendance: r.attendance ?? 'pending',
+      trustMark: !!r.trust_mark || !!r.trust_mark_awarded, awarded: !!r.trust_mark_awarded,
+    };
   }
 
   mark(id: string, attendance: AttendanceStatus): void {
-    this.rows.update(list => list.map(r => (r.id === id ? { ...r, attendance: r.attendance === attendance ? 'pending' : attendance } : r)));
+    this.rows.update(list => list.map(r => {
+      if (r.id !== id || r.awarded) return r;
+      const next: AttendanceStatus = r.attendance === attendance ? 'pending' : attendance;
+      return { ...r, attendance: next, trustMark: next === 'present' && r.trustMark };
+    }));
+  }
+
+  toggleMark(id: string): void {
+    this.rows.update(list => list.map(r => (r.id === id && r.attendance === 'present' && !r.awarded ? { ...r, trustMark: !r.trustMark } : r)));
   }
 
   save(): void {
@@ -141,7 +173,7 @@ export class AttendanceSheetDialogComponent {
     if (!m || this.saving() || !this.rows().length) return;
     this.saving.set(true);
     this.saveError.set('');
-    const items = this.rows().map(r => ({ registration_id: r.id, attendance: r.attendance }));
+    const items = this.rows().map(r => ({ registration_id: r.id, attendance: r.attendance, trust_mark: r.attendance === 'present' && r.trustMark }));
     this.meetups.saveAttendance(m._id, items).subscribe({
       next: () => {
         this.saving.set(false);

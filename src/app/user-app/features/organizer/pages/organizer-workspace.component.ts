@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { Subject, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { Meetup, MeetupQuery, OrganizerStats } from '../../../../libs/models/api.models';
 import { SessionService } from '../../../../libs/services/session.service';
@@ -14,6 +14,7 @@ import {
   SelectFieldComponent, SelectOption, SkeletonComponent, StatsCardComponent, formatCount,
 } from '../../../../libs/ui/design';
 import { AttendanceSheetDialogComponent } from '../dialogs/attendance-sheet-dialog.component';
+import { RegistrationsDialogComponent } from '../dialogs/registrations-dialog.component';
 import { GuideEditorDialogComponent } from '../dialogs/guide-editor-dialog.component';
 import { MeetupWizardDialogComponent } from '../dialogs/meetup-wizard-dialog.component';
 import { ReviewsLogDialogComponent } from '../dialogs/reviews-log-dialog.component';
@@ -43,6 +44,7 @@ const PER_PAGE = 2;
     FormsModule, RouterLink, IconComponent, StatsCardComponent, SegmentedComponent, SelectFieldComponent, GatheringCardComponent, SkeletonComponent,
     DsEmptyStateComponent, OrgHeroComponent, OrgFeedbackSectionComponent, MeetupWizardDialogComponent, AttendanceSheetDialogComponent,
     GuideEditorDialogComponent, WhatsappLinkDialogComponent, ReviewsLogDialogComponent, OrgEmailDialogComponent, OrgConfirmDialogComponent,
+    RegistrationsDialogComponent,
   ],
   host: { class: 'block', '(document:click)': 'closeMenu()', '(document:keydown.escape)': 'closeMenu()', '(window:resize)': 'onResize()' },
   template: `
@@ -135,7 +137,7 @@ const PER_PAGE = 2;
               <div class="grid w-full grid-cols-1 gap-[22px] md:max-w-[633px] lg:max-w-[1132px] lg:grid-cols-2">
                 @for (m of visible(); track m._id) {
                   <app-gathering-card [meetup]="m" variant="organizer" [mine]="scope() === 'mine'" [compact]="isMobile()" class="h-full"
-                    (attendance)="openAttendance($event)" (toggleRegistration)="toggleRegistration($event)" (complete)="complete($event)"
+                    (attendance)="openAttendance($event)" (toggleRegistration)="toggleRegistration($event)" (complete)="complete($event)" (requests)="openRegistrations($event, 'pending')"
                     (menu)="openMenu($event.meetup, $event.event)">
                     @if (scope() === 'mine' && (m.state === 'completed' || m.state === 'cancelled')) {
                       <div class="mt-3 flex gap-2 rounded-[14px] bg-warning-soft px-2.5 py-[9px]">
@@ -172,6 +174,10 @@ const PER_PAGE = 2;
         <button type="button" role="menuitem" class="flex w-full items-center gap-2 rounded-lg p-3 text-[11px] leading-4 text-[#49421D] hover:bg-primary-50" (click)="menuAction('edit')">
           <app-icon name="pencil" [size]="20" /> تعديل التجمع
         </button>
+        <button type="button" role="menuitem" class="flex w-full items-center gap-2 rounded-lg p-3 text-[11px] leading-4 text-[#49421D] hover:bg-primary-50" (click)="menuAction('requests')">
+          <app-icon name="users" [size]="20" /> المتطوعون وطلبات الانضمام
+          @if (mm.meetup.pending_count) { <span class="ms-auto rounded-full bg-warning px-1.5 text-[10px] leading-4 text-white">{{ mm.meetup.pending_count }}</span> }
+        </button>
         <button type="button" role="menuitem" class="flex w-full items-center gap-2 rounded-lg p-3 text-[11px] leading-4 text-[#49421D] hover:bg-primary-50" (click)="menuAction('reviews')">
           <app-icon name="calendar" [size]="20" /> تقييمات التجمع
         </button>
@@ -182,7 +188,8 @@ const PER_PAGE = 2;
     }
 
     <app-meetup-wizard-dialog [(open)]="wizardOpen" [meetup]="wizardMeetup()" (saved)="onSaved()" />
-    <app-attendance-sheet-dialog [(open)]="attendanceOpen" [meetup]="activeMeetup()" (saved)="reload()" />
+    <app-attendance-sheet-dialog [(open)]="attendanceOpen" [meetup]="activeMeetup()" (saved)="onSaved()" />
+    <app-registrations-dialog [(open)]="registrationsOpen" [meetup]="activeMeetup()" [initialTab]="registrationsTab()" (changed)="reload()" />
     <app-reviews-log-dialog [(open)]="reviewsOpen" [meetup]="activeMeetup()" />
     <app-org-email-dialog [(open)]="emailOpen" mode="official" [meetupId]="activeMeetup()?._id ?? null" />
     <app-guide-editor-dialog [(open)]="guideOpen" />
@@ -200,6 +207,8 @@ export default class OrganizerWorkspaceComponent implements OnInit {
   private organizer = inject(OrganizerService);
   private notify = inject(NotifyService);
   private destroyRef = inject(DestroyRef);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   user = this.session.user;
   stats = signal<OrganizerStats | null>(null);
@@ -244,6 +253,8 @@ export default class OrganizerWorkspaceComponent implements OnInit {
   wizardOpen = signal(false);
   wizardMeetup = signal<Meetup | null>(null);
   attendanceOpen = signal(false);
+  registrationsOpen = signal(false);
+  registrationsTab = signal<'pending' | 'approved'>('pending');
   reviewsOpen = signal(false);
   emailOpen = signal(false);
   guideOpen = signal(false);
@@ -302,6 +313,39 @@ export default class OrganizerWorkspaceComponent implements OnInit {
         this.counts.set({ mine: r.mine, others: r.others, all, active: r.active, completed: r.completed });
       });
     this.reload();
+    // also reacts when a notification link is opened while the workspace is already showing
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(q => this.openFromLink(q));
+  }
+
+  /**
+   * Deep links (meetup page buttons, notifications, old /organizer/meetups/:id/... URLs):
+   *   ?edit=<id>  edit wizard · ?volunteers=<id>  registered volunteers · ?requests=<id>  join requests · ?attendance=<id>
+   * Works for admins on any meetup and for owners on their own (the API enforces it).
+   */
+  private openFromLink(q: ParamMap): void {
+    const action = (['edit', 'volunteers', 'requests', 'attendance'] as const).find(k => q.get(k));
+    if (!action) return;
+    const id = q.get(action)!;
+    this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    this.meetupsApi.get(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: m => {
+        if (action === 'edit') {
+          this.wizardMeetup.set(m);
+          this.wizardOpen.set(true);
+        } else if (action === 'attendance') {
+          this.openAttendance(m);
+        } else {
+          this.openRegistrations(m, action === 'requests' || m.pending_count ? 'pending' : 'approved');
+        }
+      },
+      error: (e: AppError) => this.notify.error(e, 'تعذر فتح التجمع'),
+    });
+  }
+
+  openRegistrations(m: Meetup, tab: 'pending' | 'approved' = 'pending'): void {
+    this.activeMeetup.set(m);
+    this.registrationsTab.set(tab);
+    this.registrationsOpen.set(true);
   }
 
   loadStats(): void {
@@ -387,8 +431,8 @@ export default class OrganizerWorkspaceComponent implements OnInit {
         title: 'إنهاء التجمع',
         message: 'هل تريدين إنهاء التجمع الآن؟',
         description: m.attendance_taken
-          ? 'سيتم احتساب 10 نقاط لكل متطوع حاضر.'
-          : 'لم يتم تسجيل الحضور بعد، ولن تُحتسب النقاط إلا للمتطوعين المسجلين كحاضرين.',
+          ? 'سيتم احتساب 10 نقاط لكل متطوع حاضر، وإضافة علامات الثقة التي منحتها في كشف الحضور.'
+          : 'لم يتم تسجيل الحضور بعد، ولن تُحتسب النقاط وعلامات الثقة إلا للمتطوعين المسجلين كحاضرين.',
         confirmText: 'إنهاء التجمع',
       },
       () =>
@@ -407,7 +451,7 @@ export default class OrganizerWorkspaceComponent implements OnInit {
     const btn = (e.currentTarget as HTMLElement | null) ?? (e.target as HTMLElement);
     const r = btn.getBoundingClientRect();
     const width = 210;
-    const height = 195;
+    const height = 245;
     const left = Math.min(Math.max(8, r.left), window.innerWidth - width - 8);
     const below = r.bottom + 6;
     const top = below + height > window.innerHeight ? Math.max(8, r.top - height - 6) : below;
@@ -418,11 +462,12 @@ export default class OrganizerWorkspaceComponent implements OnInit {
     if (this.menu()) this.menu.set(null);
   }
 
-  menuAction(action: 'email' | 'edit' | 'reviews' | 'cancel'): void {
+  menuAction(action: 'email' | 'edit' | 'reviews' | 'requests' | 'cancel'): void {
     const m = this.menu()?.meetup;
     this.menu.set(null);
     if (!m) return;
     if (action === 'email') return this.openEmail(m);
+    if (action === 'requests') return this.openRegistrations(m, m.pending_count ? 'pending' : 'approved');
     if (action === 'reviews') return this.openReviews(m);
     if (action === 'edit') {
       this.wizardMeetup.set(m);

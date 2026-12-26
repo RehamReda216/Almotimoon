@@ -63,7 +63,7 @@ export class MeetupDetailsComponent implements OnInit {
     const m = this.meetup();
     return m && (!m.state || m.state === 'upcoming') ? spotsLabel(m) : '';
   });
-  action = computed(() => meetupAction(this.meetup()!, { kitchen: this.session.isKitchen() }));
+  action = computed(() => meetupAction(this.meetup()!, { kitchen: this.session.isKitchen(), role: this.session.role() }));
   status = computed(() => { const a = this.action(); return a.kind === 'leave' || a.kind === 'status' ? a.status : ''; });
   statusTone = computed(() => { const a = this.action(); return a.kind === 'leave' || a.kind === 'status' ? a.tone : 'success'; });
   joinHint = computed(() => { const a = this.action(); return a.kind === 'join' ? a.hint ?? '' : ''; });

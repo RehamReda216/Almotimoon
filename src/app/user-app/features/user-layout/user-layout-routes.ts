@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { roleGuard, userGuard } from '../../../libs/guards/auth.guards';
 import { HomeComponent } from '../home/pages/home.component';
 import { UserLayoutComponent } from './pages/user-layout/user-layout.component';
@@ -39,8 +40,8 @@ export const routes: Routes = [
       { path: 'organizer/volunteers', title: T('إدارة المتطوعين'), canActivate: [roleGuard('campaignOwner', 'admin')], loadComponent: () => import('../organizer/pages/organizer-volunteers.component') },
       // old organizer pages → the workspace (create/edit/attendance are dialogs now)
       { path: 'organizer/meetups/new', redirectTo: '/organizer', pathMatch: 'full' },
-      { path: 'organizer/meetups/:id/edit', redirectTo: '/organizer', pathMatch: 'full' },
-      { path: 'organizer/meetups/:id/attendees', redirectTo: '/organizer', pathMatch: 'full' },
+      { path: 'organizer/meetups/:id/edit', pathMatch: 'full', redirectTo: ({ params }) => inject(Router).createUrlTree(['/organizer'], { queryParams: { edit: params['id'] } }) },
+      { path: 'organizer/meetups/:id/attendees', pathMatch: 'full', redirectTo: ({ params }) => inject(Router).createUrlTree(['/organizer'], { queryParams: { volunteers: params['id'] } }) },
 
       // content creators (and admins): write blog posts
       { path: 'studio/blogs/new', title: T('مقال جديد'), canActivate: [roleGuard('contentCreator', 'admin')], loadComponent: () => import('../studio/blog-form/blog-form.component').then(m => m.BlogFormComponent) },

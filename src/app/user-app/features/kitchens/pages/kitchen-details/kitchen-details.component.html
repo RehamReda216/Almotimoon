@@ -68,7 +68,7 @@
                 </div>
                 <p class="pt-1 text-[18px] font-bold text-ink">{{ priceText(meal.price) }}</p>
               </div>
-              @if (!session.isKitchen()) {
+              @if (!session.isKitchen() && !session.mustVerifyToOrder()) {
                 <div class="flex items-center justify-center gap-2 sm:flex-col">
                   @if (maxFor(meal) === 0) {
                     <span class="rounded-full bg-danger-soft px-3 py-1 text-[13px] font-bold text-danger-text">نفدت الكمية</span>
@@ -93,6 +93,13 @@
         <h2 class="text-[24px] font-bold leading-9 text-ink">طلبك</h2>
         @if (session.isKitchen()) {
           <p class="rounded-xl bg-warning-soft p-4 text-[14px] font-medium text-warning">سجّل الدخول بحساب متطوع لطلب الوجبات.</p>
+        } @else if (session.mustVerifyToOrder()) {
+          <div class="flex flex-col gap-3 rounded-xl bg-warning-soft p-4 text-[14px] font-medium leading-6 text-[#6D632C]">
+            <p class="flex items-start gap-2"><app-icon name="star" [size]="20" class="mt-0.5 shrink-0 text-warning" />
+              طلب الوجبات متاح للمتطوعين الموثّقين. شارك في التجمعات واحصل على {{ marksToVerify }} علامات ثقة من المنظمين لتصبح متطوعًا موثّقًا.</p>
+            <p class="text-[13px]">رصيدك الحالي: {{ session.trustMarks() }} من {{ marksToVerify }}</p>
+            <a routerLink="/meetups" class="self-start font-bold text-primary-700 underline">تصفح التجمعات القادمة</a>
+          </div>
         } @else if (!cartLines().length) {
           <p class="rounded-xl bg-primary-50 p-4 text-[14px] font-medium text-primary-600">اختر الوجبات والكميات من القائمة.</p>
         } @else {
