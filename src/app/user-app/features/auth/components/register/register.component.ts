@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, finalize, startWith } from 'rxjs';
 import { AuthProviders, ReferralSource } from '../../../../../libs/models/api.models';
 import { AuthService } from '../../../../../libs/services/api/auth.service';
-import { ButtonComponent, IconComponent, PasswordFieldComponent, TextFieldComponent, strongPassword } from '../../../../../libs/ui/design';
+import { ButtonComponent, IconComponent, PasswordChecklistComponent, PasswordFieldComponent, TextFieldComponent, strongPassword } from '../../../../../libs/ui/design';
 import { AppError } from '../../../../../libs/utils/errors';
 import { AuthBackComponent, AuthHeadingComponent, AuthStatusDialogComponent, TermsDialogComponent } from '../../shared/auth-ui.components';
 import { AUTH_IMG, DESKTOP_QUERY, isOffline, isUnexpected, mediaSignal } from '../../shared/auth-utils';
@@ -25,7 +25,7 @@ type Step = 'form' | 'code' | 'survey';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule, RouterLink, ButtonComponent, IconComponent, TextFieldComponent, PasswordFieldComponent, AuthShellComponent,
-    AuthHeadingComponent, AuthBackComponent, AuthStatusDialogComponent, TermsDialogComponent, OtpStepComponent,
+    AuthHeadingComponent, AuthBackComponent, AuthStatusDialogComponent, TermsDialogComponent, OtpStepComponent, PasswordChecklistComponent,
   ],
   templateUrl: './register.component.html',
 })
@@ -72,6 +72,10 @@ export class RegisterComponent implements OnInit {
     terms: [false, Validators.requiredTrue],
   });
   private status = toSignal(this.form.statusChanges.pipe(startWith(this.form.status)));
+  /** desktop form: show / hide the password */
+  showPassword = signal(false);
+  /** live value for the password rules checklist */
+  passwordValue = toSignal(this.form.controls.password.valueChanges.pipe(startWith(this.form.controls.password.value)), { initialValue: '' });
 
   ngOnInit(): void {
     this.auth.providers().subscribe(p => this.providers.set(p));

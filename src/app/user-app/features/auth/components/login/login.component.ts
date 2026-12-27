@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, of, switchMap } from 'rxjs';
 import { AuthProviders, User } from '../../../../../libs/models/api.models';
 import { AuthService } from '../../../../../libs/services/api/auth.service';
-import { ButtonComponent } from '../../../../../libs/ui/design';
+import { ButtonComponent, IconComponent } from '../../../../../libs/ui/design';
 import { NotifyService } from '../../../../../libs/ui/notify.service';
 import { AppError } from '../../../../../libs/utils/errors';
 import { AuthStatusDialogComponent } from '../../shared/auth-ui.components';
@@ -20,7 +20,7 @@ export const CLASSIC_INPUT =
 @Component({
   selector: 'app-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ButtonComponent, AuthShellComponent, AuthStatusDialogComponent],
+  imports: [ReactiveFormsModule, RouterLink, ButtonComponent, IconComponent, AuthShellComponent, AuthStatusDialogComponent],
   templateUrl: './login.component.html',
 })
 export class LoginComponent implements OnInit {
@@ -32,6 +32,7 @@ export class LoginComponent implements OnInit {
   readonly inputClass = CLASSIC_INPUT;
   readonly img = AUTH_IMG;
   loading = signal(false);
+  showPassword = signal(false);
   serverError = signal<string | null>(null);
   statusOpen = signal(false);
   statusKind = signal<'error' | 'offline'>('error');

@@ -4,7 +4,7 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 export const PASSWORD_RULES = [
   { key: 'length', label: '8 أحرف على الأقل', test: (v: string) => v.length >= 8 },
   { key: 'digit', label: 'رقم واحد على الأقل', test: (v: string) => /\d/.test(v) },
-  { key: 'special', label: 'رمز خاص واحد', test: (v: string) => /[^A-Za-z0-9\u0600-\u06FF\s]/.test(v) },
+  { key: 'special', label: 'رمز خاص واحد', test: (v: string) => /[^\p{L}\p{N}\s]/u.test(v) },
 ] as const;
 
 export function strongPassword(): ValidatorFn {

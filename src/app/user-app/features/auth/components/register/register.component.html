@@ -20,8 +20,15 @@
           </div>
           <div class="flex flex-col px-1">
             <label for="su-password" class="text-[14px] font-medium leading-[17px] text-primary-700">كلمة المرور</label>
-            <input id="su-password" type="password" formControlName="password" autocomplete="new-password" placeholder="**************" [class]="classicInput"
-              [class.!border-danger]="invalid('password')" [attr.aria-invalid]="invalid('password') || null" />
+            <div class="relative">
+              <input id="su-password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="new-password" placeholder="**************"
+                [class]="classicInput + ' pe-10'" [class.!border-danger]="invalid('password')" [attr.aria-invalid]="invalid('password') || null" />
+              <button type="button" class="absolute inset-y-0 end-1.5 my-auto grid h-7 w-7 place-items-center rounded-md text-[#7C8E83] hover:bg-primary-50 hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-200"
+                [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'" [attr.aria-pressed]="showPassword()" (click)="showPassword.set(!showPassword())">
+                <app-icon [name]="showPassword() ? 'eye-slash' : 'eye'" [size]="18" />
+              </button>
+            </div>
+            <app-password-checklist [value]="passwordValue()" class="mt-2" />
             @if (invalid('password')) { <p class="mt-1 text-[11px] text-danger-text" role="alert">{{ passwordMessage() }}</p> }
           </div>
 
@@ -66,6 +73,7 @@
           <div>
             <app-password-field formControlName="password" variant="auth" label="كلمة المرور" placeholder="8 أحرف على الأقل" autocomplete="new-password"
               [errorMessages]="{ strongPassword: passwordRuleText, required: 'كلمة المرور مطلوبة' }" />
+            <app-password-checklist [value]="passwordValue()" class="mt-2" />
             <div class="flex justify-start pt-[5px]">
               <a routerLink="/auth/forgot-password" class="text-[12px] leading-[18px] text-primary-600 hover:underline">نسيت كلمة المرور؟</a>
             </div>
